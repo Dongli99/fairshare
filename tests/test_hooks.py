@@ -398,6 +398,59 @@ class TurnEnd(Speaking):
         self.assertEqual(store.session("s-w-late").stopped, [NOW, 0])
 
 
+class SessionEnd(Speaking):
+    """`hook end`: the session ended (SessionEnd); its record leaves status and the spread at
+    once instead of after LIVE_S."""
+
+    def end(self, sid=SID, reason="prompt_input_exit", **extra):
+        return self.hook("end", sid, hook_event_name="SessionEnd", reason=reason, **extra)
+
+    def test_an_ended_session_is_stamped_and_no_longer_live(self):
+        store.note_session(SessionSeen(SID), "a", NOW - 30)
+        self.assertTrue(cli._live(store.session(SID), NOW))
+        self.assertIsNone(self.end())                   # says nothing
+        rec = store.session(SID)
+        self.assertEqual(rec.ended, NOW)
+        self.assertFalse(cli._live(rec, NOW))
+        self.assertEqual(cli._running([rec], NOW), {})
+        self.assertEqual(cli._sessions_data("a", [rec], NOW), ([], 0))
+
+    def test_every_reason_ends_it(self):
+        for i, reason in enumerate(("clear", "resume", "logout", "prompt_input_exit", "other")):
+            sid = f"s-end-{i}"
+            store.note_session(SessionSeen(sid), "a", NOW)
+            self.end(sid=sid, reason=reason)
+            self.assertEqual(store.session(sid).ended, NOW, reason)
+
+    def test_no_record_none_is_made(self):
+        self.end(sid="s-none")
+        self.assertIsNone(store.session("s-none"))
+
+    def test_an_input_that_is_not_a_session_does_nothing(self):
+        store.note_session(SessionSeen(SID), "a", NOW)
+        for raw in ([SID], {"hook_event_name": "SessionEnd", "reason": "other"}, "x"):
+            with mock.patch.object(sys, "stdin", mock.Mock(buffer=io.BytesIO(
+                    json.dumps(raw).encode()))), \
+                    mock.patch.dict(os.environ,
+                                    {"CLAUDE_CONFIG_DIR": str(self.tmp / "hub/accounts/a")}):
+                self.assertEqual(self.go("hook", "end"), (0, "", ""))
+        self.assertIsNone(store.session(SID).ended)
+
+    def test_a_session_resumed_under_its_id_is_live_again_on_its_next_redraw(self):
+        store.note_session(SessionSeen(SID), "a", NOW)
+        self.end()
+        self.clock[0] += 5                              # within SESSION_WRITE_S
+        rec = store.note_session(SessionSeen(SID), "a", NOW + 5)
+        self.assertIsNone(rec.ended)
+        self.assertEqual((store.session(SID).ended, store.session(SID).seen), (None, NOW + 5))
+        self.assertTrue(cli._live(store.session(SID), NOW + 5))
+
+    def test_ended_before_it_was_last_seen_is_live(self):
+        rec = cli.replace(store.note_session(SessionSeen(SID), "a", NOW), ended=NOW - 1)
+        self.assertTrue(cli._live(rec, NOW))
+        self.assertEqual(cli._running([rec], NOW), {"a": 1})
+
+
 class Wired(Work):
     THEIRS = ('{\n  "hooks": {\n    "PostToolUse": [{"matcher": "Bash", "hooks": [{"type": '
               '"command", "command": "~/lint.sh"}]}],\n    "UserPromptSubmit": [{"hooks": '
@@ -446,6 +499,19 @@ class Wired(Work):
         self.assertEqual(new["hooks"]["Stop"], [{"hooks": [
             {"type": "command", "command": "/bin/fairshare hook stop"}]}])
         self.assertEqual({k: v for k, v in new["hooks"].items() if k != "Stop"}, full["hooks"])
+
+
+    def test_an_install_with_the_four_older_hooks_is_flagged_and_only_session_end_is_added(self):
+        full = json.loads(claude.wire(None, "/bin/fairshare"))
+        del full["hooks"]["SessionEnd"]
+        text = json.dumps(full, indent=2)
+        self.assertIsNone(claude.hooked(text))          # doctor: FAIL, fix with --fix
+        new = json.loads(claude.wire(text, "/bin/fairshare"))
+        self.assertEqual(new["hooks"]["SessionEnd"], [{"hooks": [
+            {"type": "command", "command": "/bin/fairshare hook end"}]}])
+        self.assertEqual({k: v for k, v in new["hooks"].items() if k != "SessionEnd"},
+                         full["hooks"])
+        self.assertEqual(claude.hooked(json.dumps(new)), ("/bin/fairshare",))
 
 
 HOOK_RUNS = 20

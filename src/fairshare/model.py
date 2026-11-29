@@ -161,6 +161,7 @@ class SessionRecord:
                                                  # it: [time, background tasks still running]
     parent_said: str | None = None    # the main session a worker was last told (cli._tell_parent);
                                       # read as `parent` when not stored
+    ended: float | None = None        # when its SessionEnd hook saw it end (cli._session_end)
 
 
 ROLE_WORKER = "worker"

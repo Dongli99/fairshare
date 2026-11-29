@@ -61,14 +61,15 @@ SECRETS = ("s3cr3t-value", "mcp-secret-value", "example.invalid", "org-", "Examp
 
 
 def own_hooks(runner: str) -> dict:
-    """fairshare's four hooks as `wire` writes them, running `runner`."""
+    """fairshare's five hooks as `wire` writes them, running `runner`."""
     return {"StopFailure": [{"matcher": "rate_limit", "hooks": [
                 {"type": "command", "command": f"{runner} hook stop-failure"}]}],
             "PostToolUse": [{"matcher": "*", "hooks": [
                 {"type": "command", "command": f"{runner} hook post-tool"}]}],
             "UserPromptSubmit": [{"hooks": [
                 {"type": "command", "command": f"{runner} hook prompt"}]}],
-            "Stop": [{"hooks": [{"type": "command", "command": f"{runner} hook stop"}]}]}
+            "Stop": [{"hooks": [{"type": "command", "command": f"{runner} hook stop"}]}],
+            "SessionEnd": [{"hooks": [{"type": "command", "command": f"{runner} hook end"}]}]}
 
 
 OWN_HOOKS_TEXT = ('{"StopFailure": [{"matcher": "rate_limit", "hooks": [{"type": "command", '
@@ -76,7 +77,8 @@ OWN_HOOKS_TEXT = ('{"StopFailure": [{"matcher": "rate_limit", "hooks": [{"type":
                   '"hooks": [{"type": "command", "command": "{r} hook post-tool"}]}], '
                   '"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "{r} hook '
                   'prompt"}]}], "Stop": [{"hooks": [{"type": "command", "command": "{r} hook '
-                  'stop"}]}]}')
+                  'stop"}]}], "SessionEnd": [{"hooks": [{"type": "command", "command": "{r} '
+                  'hook end"}]}]}')
 
 
 def write(p: Path, text: str) -> Path:

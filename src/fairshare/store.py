@@ -310,7 +310,8 @@ def _read_session(path: Path) -> SessionRecord | None:
                              _costs(d.get("costs")), _text(d.get("continues")),
                              _text(d.get("moved_to")), _drawn(d.get("drawn")),
                              _limits(d.get("limits")), _stopped(d.get("stopped")),
-                             _text(d.get("parent_said")) or _text(d.get("parent")))
+                             _text(d.get("parent_said")) or _text(d.get("parent")),
+                             _num(d.get("ended")))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
@@ -350,8 +351,9 @@ def note_session(seen: SessionSeen, account_id: str, now: float,
     left out keeps its old value) and every other field. Its folder is the first one seen: the
     one it started in, where the provider finds it to resume (the folder a hook names moves with
     the session's shell). `stranded` True marks it stopped by its account's limit now, False
-    clears that, None leaves it. Written only when it
-    is new or changed, or last seen SESSION_WRITE_S ago or more, so a redraw costs no write;
+    clears that, None leaves it. Seen again, it has not ended (a session resumed under its own
+    id): `ended` is cleared. Written only when it is new or changed, or last seen
+    SESSION_WRITE_S ago or more, so a redraw costs no write;
     a change of `stranded` either way also ends a wait for the provider's own resume;
     each write drops the records unseen for SESSION_KEEP_S. Under a lock: a hook and a usage
     hook may arrive together. None for an id that cannot be a file name. A model `seen` names
@@ -367,7 +369,7 @@ def note_session(seen: SessionSeen, account_id: str, now: float,
                       account=account_id, cwd=(old and old.cwd) or seen.cwd,
                       transcript=seen.transcript or (old and old.transcript), seen=now,
                       stranded_at=now if stranded else None if stranded is False
-                      else old and old.stranded_at)
+                      else old and old.stranded_at, ended=None)
         if seen.model:
             new = replace(new, model=seen.model, model_name=seen.model_name, effort=seen.effort)
         if seen.cost is not None:

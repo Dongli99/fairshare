@@ -535,8 +535,11 @@ and the status bar shows `handoff` on an account in that stage.
 
 ## Who is drawing the quota
 
-`fairshare status` lists, under each account, its sessions seen in the last 10 minutes, most
-recently seen first (at most 5, then `+N more`):
+`fairshare status` lists, under each account, its live sessions, most recently seen first (at
+most 5, then `+N more`). Live means running: a session that exits leaves the list at once (its
+`SessionEnd` hook, which fairshare wires in the hub's settings); one that crashed, or was killed
+before its hook ran, leaves 10 minutes after it was last seen. A session resumed under its own
+id is back on its next status-line redraw:
 
 ```
 > b   claude-pro   score  2.40  seven_day 40% used, resets in 25h · continue
@@ -676,8 +679,8 @@ account's hub folder, which are Claude Code's own commands. It checks
 that the `claude` command is found (with its version), `accounts.toml` loads, the hub is where it
 is configured, and for each account: its plan exists, its sign-in check answers (with the date
 the sign-in ends), its usage probe answers (or is off) and its `.claude.json` still holds folder
-trust where fairshare expects it. Then: the hub's statusLine still calls capture, its four hooks
-(stop-failure, post-tool, prompt, stop) still call `fairshare hook`, fairshare's skill in the hub is
+trust where fairshare expects it. Then: the hub's statusLine still calls capture, its five hooks
+(stop-failure, post-tool, prompt, stop, end) still call `fairshare hook`, fairshare's skill in the hub is
 current, and the `fairshare` command they call runs. Last, for each alias of yours that still
 starts Claude Code on a folder joined into the hub, with no block of fairshare's after it to
 override it, a `warn` line (`warn  claude: alias work in ~/.zshrc still starts Claude Code on

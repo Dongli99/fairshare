@@ -3,6 +3,7 @@ Runs on the fleets of test_honest (temp HOME, config, state and hub; fakes first
 clock injected). Made-up accounts and numbers throughout."""
 import json
 import unittest
+from dataclasses import replace
 
 from fairshare import store
 from fairshare.model import Snapshot, Window
@@ -142,6 +143,15 @@ class StatusJson(Fleet):
         self.assertIn("    session s-wrk-22 · - · other · main\n", text)
         self.assertIn("    session s-quiet3 · Haiku · - · main\n", text)
         self.assertNotIn("$", text)
+
+    def test_a_session_that_ended_leaves_at_once_and_one_resumed_is_back(self):
+        costed("s-ended-1", "b", [1.0], seen=NOW - 60)
+        costed("s-back-22", "b", [1.0], seen=NOW - 60)
+        store.update_session("s-ended-1", lambda r: replace(r, ended=NOW - 30))
+        store.update_session("s-back-22", lambda r: replace(r, ended=NOW - 90))   # then seen
+        b = self.by_id(self.status()[0])["b"]
+        self.assertEqual([s["id"] for s in b["sessions"]], ["s-back-22"])
+        self.assertNotIn("s-ended", self.go("status")[1])
 
     def test_the_stage_per_account_in_json_and_text(self):
         self.snap("a", five=(92, 3), seven=(50, 50))                       # 8 points left

@@ -244,13 +244,19 @@ REMOTE_CONTROL_KEY = "remoteControlAtStartup"
 # terminal; it takes no matcher. Its input adds `background_tasks`: the session's tasks still
 # running or pending in the background (shells, monitors, subagents, ...). Read in the binary,
 # 2.1.327, 2026-11-18.
+# SessionEnd fires when a session ends; it takes no matcher. Its input adds `reason`: "clear",
+# "resume", "logout", "prompt_input_exit" or "other"; each means that session id ended (/clear
+# and /resume go on under another id). It runs under a time bound
+# (CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS) and the session ends regardless, so its handler
+# writes one local record and nothing more. Read in the binary, 2.1.332, 2026-11-29.
 HOOKS_KEY, HOOK_MATCHER_KEY, HOOK_LIST_KEY = "hooks", "matcher", "hooks"
 STOP, STOP_FAILURE, RATE_LIMIT = "Stop", "StopFailure", "rate_limit"
+SESSION_END = "SessionEnd"
 POST_TOOL, ALL_TOOLS, PROMPT = "PostToolUse", "*", "UserPromptSubmit"
 HOOK_ERROR, HOOK_AGENT, HOOK_BACKGROUND = "error", "agent_id", "background_tasks"
 HOOK_OUTPUT, HOOK_EVENT_NAME, HOOK_CONTEXT = "hookSpecificOutput", "hookEventName", "additionalContext"
 FAIRSHARE_HOOKS = {"stop-failure": (STOP_FAILURE, RATE_LIMIT), "post-tool": (POST_TOOL, ALL_TOOLS),
-                   "prompt": (PROMPT, None), "stop": (STOP, None)}
+                   "prompt": (PROMPT, None), "stop": (STOP, None), "end": (SESSION_END, None)}
 CONTEXT_EVENTS = (POST_TOOL, PROMPT)  # the events whose hooks may speak to the model
 MAIN_EVENTS = (*CONTEXT_EVENTS, STOP)  # the events whose hooks ignore an input from a subagent
 

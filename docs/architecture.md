@@ -29,6 +29,7 @@ PostToolUse / UserPromptSubmit ──► hook post-tool | prompt ──► snaps
                                        ──► target: policy.can_take ──► the handoff stage line
                                    ──► worker: its main session's checkpoint request, new id
 Stop ──► hook stop ──► a worker's record: stopped [time, background tasks] ──► watch says it
+SessionEnd ──► hook end ──► the session's record: ended (time) ──► no longer live (status, spread)
 worker ──► survey (model filter) ──► trust (copy) ──► claude --bg --name --model --effort ──► join
 status ──► survey ──► rows (stage per account) + each account's live sessions
 handoff ──► survey ──► target ──► its workers on its account: pickup ──► launcher (fresh session)
@@ -142,8 +143,8 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
      `wire` adds `refreshInterval` to the statusLine when it has none and fairshare's own hook,
      `<installed fairshare> hook stop-failure` under `hooks.StopFailure` with matcher
      `rate_limit`, `hook post-tool` under `hooks.PostToolUse` with matcher `*`, `hook prompt`
-     under `hooks.UserPromptSubmit` and `hook stop` under `hooks.Stop` (no matcher: those events
-     take none), each appended to its
+     under `hooks.UserPromptSubmit`, `hook stop` under `hooks.Stop` and `hook end` under
+     `hooks.SessionEnd` (no matcher: those events take none), each appended to its
      event's list (no other hook changed, moved or removed; recognised by its command, like the
      capture). setup, join and `doctor --fix` wire them all with one diff, and install
      fairshare's skill (decision 22) beside it. `capture`
@@ -356,10 +357,11 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     the reason; `usage probe off (usage_args = [])` passes), and its state file reads and, when
     it holds project entries, at least
     one uses the trust field (otherwise "trust field not found; Claude Code may have renamed
-    it"); the hub's one settings file still calls capture, and fairshare's four hooks
-    (stop-failure, post-tool, prompt, stop; one line listing them) still call `fairshare hook`
-    (an install from before the stop hook FAILs this line and keeps working as before: watch
-    then has only the listing's busy and idle; `doctor --fix` adds the one missing hook);
+    it"); the hub's one settings file still calls capture, and fairshare's five hooks
+    (stop-failure, post-tool, prompt, stop, end; one line listing them) still call `fairshare
+    hook` (an install from before the stop hook FAILs this line and keeps working as before: watch
+    then has only the listing's busy and idle; one from before the end hook likewise, an exited
+    session then staying live for 10 minutes; `doctor --fix` adds only the missing hook);
     fairshare's skill in the hub is current (missing, outdated, or another skill in its folder
     each FAIL); the `fairshare` command it calls
     exists and runs (`--help`; with no hook wired, the installed one). It reads settings and
@@ -991,6 +993,15 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
       other account the bar and the warnings name, so `status`, launches, switches, pickups,
       handoffs and those hints agree. A session counts once its status line first draws, as it
       starts. The launch pause still shows the close call.
+    - **An exited session stayed live for 10 minutes** (seen 2026-11-29: gone from `status` ten
+      minutes after it ended; `seen` is written at most once a minute). `hook end`, under
+      SessionEnd (every `reason` alike: that id ended), stamps `ended` on the session's record:
+      one local write, no listing (the provider bounds the hook's time and ends the session
+      regardless); no record, none is made. `_live`, which `status` and the spread share, is
+      false when `ended` is at or after `seen`. A session resumed under its own id is seen again
+      on its next redraw: `note_session` clears `ended`, which counts as a change and is written
+      at once. A session that crashed, or was killed before its hook ran, still leaves after
+      `LIVE_S`.
     - **A launch took the top verdict even when it could not take work.** A nearly full short
       window can outscore an eligible account (decision 7); `run` then said no account was
       eligible. Launches now take the first eligible verdict, as pickups always did, and `status`

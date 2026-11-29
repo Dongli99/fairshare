@@ -150,7 +150,8 @@ class Wiring(unittest.TestCase):
             '"/bin/fairshare hook stop"}]}],\n    "PostToolUse": [{"matcher": "*", "hooks": '
             '[{"type": "command", "command": "/bin/fairshare hook post-tool"}]}],\n    '
             '"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "/bin/fairshare hook '
-            'prompt"}]}]\n'))
+            'prompt"}]}],\n    "SessionEnd": [{"hooks": [{"type": "command", "command": '
+            '"/bin/fairshare hook end"}]}]\n'))
         self.assertEqual(claude.hooked(new), ("/bin/fairshare",))
         self.assertIsNone(claude.hooked(self.MINE))
 
@@ -206,13 +207,13 @@ class HookWiredInHub(Base):
         write(self.settings, json.dumps({"statusLine": {
             "type": "command", "command": f"{self.bin}/fairshare capture"}}))
         self.assertEqual(self.doctor_line(), "FAIL  claude: hooks in the hub (stop-failure, "
-                                             "post-tool, prompt, stop) do not all call fairshare "
-                                             "hook (run `fairshare doctor --fix`)")
+                                             "post-tool, prompt, stop, end) do not all call "
+                                             "fairshare hook (run `fairshare doctor --fix`)")
         self.go("doctor", "--fix")
-        for name in ("stop-failure", "post-tool", "prompt", "stop"):
+        for name in ("stop-failure", "post-tool", "prompt", "stop", "end"):
             self.assertIn(f'+            "command": "{self.bin}/fairshare hook {name}"', self.out)
         self.assertEqual(self.doctor_line(), "pass  claude: hooks in the hub (stop-failure, "
-                                             "post-tool, prompt, stop) call fairshare hook")
+                                             "post-tool, prompt, stop, end) call fairshare hook")
         self.assertEqual(claude.hooked(self.settings.read_text()), (f"{self.bin}/fairshare",))
 
     def test_the_hook_command_says_nothing_and_exits_0_whatever_it_gets(self):

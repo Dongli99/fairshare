@@ -335,8 +335,10 @@ def _about(rec: SessionRecord) -> tuple[str | None, str | None]:
 
 
 def _live(rec: SessionRecord, now: float) -> bool:
-    """Seen within LIVE_S and not gone on under a new id."""
-    return now - rec.seen <= LIVE_S and not rec.moved_to
+    """Seen within LIVE_S, not gone on under a new id, and not ended since it was last seen (its
+    SessionEnd hook): an exited session leaves at once, one that crashed after LIVE_S."""
+    return (now - rec.seen <= LIVE_S and not rec.moved_to
+            and (rec.ended is None or rec.ended < rec.seen))
 
 
 def _running(recs: list[SessionRecord], now: float) -> dict[str, int]:
@@ -1004,12 +1006,26 @@ def _turn_end(name: str, raw: object) -> None:
             old, stopped=[now, prov.hook_background(raw)]))
 
 
+def _session_end(name: str, raw: object) -> None:
+    """`hook end`: the session ended; stamp its record so it leaves `status` and the spread at
+    once (`_live`). No record: none is made. Says nothing; one local write, no listing (the
+    provider bounds the hook's time)."""
+    accounts, _, _ = _load()
+    if (acct := _session_account(accounts)) is None:
+        return
+    if (seen := providers.get(acct.provider).hook_session(name, raw)) is None:
+        return
+    now = _now()
+    store.update_session(seen.id, lambda old: old and replace(old, ended=now))
+
+
 STOP_FAILURE, POST_TOOL_HOOK, PROMPT_HOOK = "stop-failure", "post-tool", "prompt"
-STOP_HOOK = "stop"
+STOP_HOOK, END_HOOK = "stop", "end"
 HOOKS = {STOP_FAILURE: _stop_failure,   # fairshare's hook name -> handler(name, input): what to
          POST_TOOL_HOOK: _speak,        # print, or None
          PROMPT_HOOK: _speak,
-         STOP_HOOK: _turn_end}
+         STOP_HOOK: _turn_end,
+         END_HOOK: _session_end}
 
 
 def _say(text: str) -> None:
