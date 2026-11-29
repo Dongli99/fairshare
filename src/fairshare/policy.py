@@ -76,12 +76,27 @@ def rank(accounts: list[Account], snaps: dict[str, Snapshot], now: float,
          t: Tuning = Tuning()) -> list[Verdict]:
     """Best first: highest score, ties by id. The grace hour holds only while no account is
     eligible without it: what is left of a nearly full window lasts minutes, so a session started
-    there soon stops at its limit and waits, while another account could work now."""
+    there soon stops at its limit and waits, while another account could work now. Likewise an
+    account in its handoff stage (`handoff_due`) takes no session while another eligible one is
+    not: a session started there would be told to hand off at once. It is usable again when the
+    window that binds it resets."""
     vs = [evaluate(a, snaps.get(a.id), now, t) for a in accounts]
     firm = [evaluate(a, snaps.get(a.id), now, replace(t, grace_hours=0.0)) for a in accounts]
     if any(f.eligible for f in firm):
         vs = [f if v.eligible else v for v, f in zip(vs, firm)]
+    leaving = {v.account.id for v in vs
+               if v.eligible and handoff_due(v.account, snaps.get(v.account.id), now)}
+    if any(v.eligible and v.account.id not in leaving for v in vs):
+        vs = [replace(v, eligible=False,
+                      usable_in=_lifts_in(v.account, snaps.get(v.account.id), now))
+              if v.account.id in leaving else v for v in vs]
     return sorted(vs, key=lambda v: (-v.score, v.account.id))
+
+
+def _lifts_in(acct: Account, snap: Snapshot | None, now: float) -> float:
+    """Hours until the window that binds the account's room resets; 0 when none binds."""
+    at = room(acct, snap, now)[1]
+    return max(0.0, (at - now) / HOUR) if at is not None else 0.0
 
 
 def spread(verdicts: list[Verdict], running: dict[str, int], close: float) -> list[Verdict]:

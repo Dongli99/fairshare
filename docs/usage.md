@@ -490,6 +490,9 @@ week. Usage comes in whole percents, so this is the safe side. A limit that rese
 minutes is waited out instead: no handoff stage, the limit stops the session and Claude Code
 resumes it at the reset ([When an account runs out](#when-an-account-runs-out)). A reset that
 frees nothing (the 5-hour resets soon, but the week is nearly out) does not count.
+No new session, worker, handoff or pickup starts on an account in the handoff stage while
+another account is not in it; alone, or when every account is in it, the account is used as
+before.
 
 **The target.** A handoff, and a pickup, go to the first account of the start ranking, other
 than the session's own (and the login it shares), that has the session's model left and can
@@ -591,7 +594,7 @@ Each account:
 | `id`, `plan` | the account's id and plan name (`null` when its plan has no plan file) |
 | `state` | `ranked`; `left_out` (not signed in, not a subscription login, no plan file, ...); or `same_login` (one login in several folders is one quota, ranked once, under another id) |
 | `rank` | ranked only: 1 for the best |
-| `eligible` | ranked only: `false` when a window is at its limit; `status` marks the row `[avoid]` |
+| `eligible` | ranked only: `false` when a window is at its limit, or when the account is in its handoff stage and another account is not; `status` marks the row `[avoid]` |
 | `score` | ranked only: the policy's score; a spent window is negative |
 | `usable_in_hours` | ranked only: hours until it can take work again; 0 when it can now |
 | `reason` | ranked only: the reason the row shows (`seven_day 20% used, resets in 50h`) |
@@ -719,7 +722,8 @@ and `leave` edit it as text, keeping your comments, with a backup each time. Key
   (default 5, at least 1), and the ranking's thresholds `short_hot_pct` (85: a short window this
   full is "nearly full"), `long_exhausted_pct` (98: a week or a short window this full is spent
   and cannot take work until it resets) and `grace_hours` (1: a nearly full, not spent, short
-  window resetting this soon still takes work, when no other account can). Every number must be finite; `nan` and `inf` are a config error.
+  window resetting this soon still takes work, when no other account can; not when its account
+  is in the [handoff stage](#the-two-stages) and another account is not). Every number must be finite; `nan` and `inf` are a config error.
   `launch_pause` and `warning_move` are no longer used: an old file that sets them still loads
   (they are ignored), and `doctor` says you may remove them.
 

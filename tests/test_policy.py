@@ -101,6 +101,20 @@ class GraceIsALastResort(unittest.TestCase):
                          {"a": snap((95, 0.5), (10, 20)), "b": other}, NOW)
                 self.assertEqual([x.account.id for x in v if x.eligible], ["a"])
 
+    def test_an_account_in_its_handoff_stage_takes_no_launch_another_can(self):
+        # Seen 2026-11-29: both 5h windows hot inside the grace hour, so both eligible; the one
+        # with the better week (91%, 35 min to reset: its handoff stage) took a new worker, which
+        # was told to hand off at its first tool call. The other (88%, 16 min) waits its reset out.
+        snaps = {"d": snap((91, 35 / 60), (57, 84)), "s": snap((88, 16 / 60), (75, 54))}
+        d, s = sorted(rank([acct("d"), acct("s")], snaps, NOW), key=lambda v: v.account.id)
+        self.assertFalse(d.eligible)
+        self.assertAlmostEqual(d.usable_in, 35 / 60)               # its stage ends at the reset
+        self.assertTrue(s.eligible)
+
+    def test_in_its_handoff_stage_but_alone_it_still_takes_the_launch(self):
+        v = rank([acct("d")], {"d": snap((91, 35 / 60), (57, 84))}, NOW)[0]
+        self.assertTrue(v.eligible)
+
 
 class OneRuleNotTwoTiers(unittest.TestCase):
     def test_huge_expiring_budget_beats_a_nearly_empty_account_despite_hot_window(self):

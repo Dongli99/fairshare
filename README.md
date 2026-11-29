@@ -108,6 +108,8 @@ used. Capacity is the plan's size (Pro = 1).
 - If the short (5-hour) window is nearly full, the score is scaled by what is left of that
   window, and new sessions go to an account that can work now. One resetting within the hour is
   still used when no other account can.
+- An account in its handoff stage takes no new session while another account can: a session
+  started there would be told to move at once.
 - Between accounts within 10% of each other, a new session goes to the one with fewer sessions
   running.
 - An account whose week or short window is spent ranks below every usable account, however soon

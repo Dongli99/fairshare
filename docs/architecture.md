@@ -1318,6 +1318,16 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     window instance. **Limits:** the hooks' local ranking cannot tell two folders of one login
     apart.
 
+37. **No start on an account in its handoff stage while another can take it** (2026-11-29;
+    amends decisions 26 and 36). Seen live: both accounts' 5-hour windows were nearly full inside
+    the grace hour (91% with 35 minutes to go, 88% with 16), so both were eligible, and the one
+    with the better week took a new worker; its account was in the handoff stage (the reset more
+    than `RESET_SOON_S` away), so the worker was told to move at its first tool call and lost
+    that turn. The start ranking and the stages disagreed. Now `rank` marks an eligible account
+    whose `handoff_due` holds ineligible while another eligible account is not in that stage,
+    with `usable_in` the time until its binding window resets (`_lifts_in`). Alone, or when every
+    eligible account is in that stage, it is used as before. The score is unchanged.
+
 ## Known limits
 
 - Below the "nearly full" line, short-window usage plays no part in the ranking.
