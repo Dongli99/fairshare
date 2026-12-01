@@ -617,8 +617,8 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
       stopped at <clock> because account <old> hit its usage limit. Its folder: <cwd>. Run
       `fairshare transcript <id> --tail 40` to see where it stopped; read the full transcript
       at <path> only if something is unclear. Then continue the work. First say in one line
-      what you are picking up." A session moved by request says "which was stopped at <clock> on
-      account <old> to move it" instead; one that handed off without a launcher, and so was not
+      what you are picking up." A session its launcher stopped to hand off says "which was stopped
+      at <clock> on account <old> to hand off" instead (it said "to move it" until 2026-12-01); one that handed off without a launcher, and so was not
       stopped, says it handed over at <clock> and may still be running. When the session has a checkpoint note (decision 22),
       "Read its checkpoint note <path> first; it is the session's own account of where it
       stood." comes before the transcript line.

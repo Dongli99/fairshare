@@ -20,7 +20,7 @@ account shares the same history, memory, settings and skills.
 The aim is to use every account fully before its weekly reset. It is a heuristic, not a
 guarantee.
 
-![A 30-second demo with three made-up accounts: fairshare status ranks them by real usage; fairshare starts a session on the best one; when that account reaches 95% of its 5-hour window, fairshare tells the agent, which writes a checkpoint and runs fairshare pickup, and the same session continues on another account](https://raw.githubusercontent.com/Dongli99/fairshare/main/docs/demo.svg)
+![A 30-second demo with three made-up accounts: fairshare status ranks them by real usage; fairshare starts a session on the best one; 40 minutes later that account is in its handoff stage near its 5-hour limit, fairshare tells the agent once, the agent runs fairshare handoff with a short note, and a fresh session starts on another account and reads that note first](https://raw.githubusercontent.com/Dongli99/fairshare/main/docs/demo.svg)
 
 > Status: early (0.x). Claude Code on Pro, Max and Ultra plans is the first supported provider.
 > Runs on macOS and Linux; Windows is not supported.

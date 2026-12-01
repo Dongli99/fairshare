@@ -1,82 +1,85 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="854" height="377" viewBox="0 0 854 377" xml:space="preserve" role="img" aria-labelledby="t d">
 <title id="t">fairshare demo</title>
-<desc id="d">fairshare: use multiple AI subscriptions like one. fairshare status ranks three made-up accounts by real usage; fairshare starts a session on the best one, two; when two reaches 95% of its 5-hour window, fairshare tells the agent, which writes a checkpoint and runs fairshare pickup, and the same session continues on one. Install: pipx install fairshare-cli.</desc>
+<desc id="d">fairshare: use multiple AI subscriptions like one. fairshare status ranks three made-up accounts by real usage; fairshare starts a session on the best one, two; when two enters its handoff stage near the limit of its 5-hour window, fairshare tells the agent once, the agent runs fairshare handoff with a short note, and a fresh session starts on one and reads that note first. Install: pipx install fairshare-cli.</desc>
 <style>
 text{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace;font-size:13px;white-space:pre;fill:#c9d1d9}
 .f{fill:#c9d1d9}.d{fill:#7d8590}.g{fill:#7ee787}.y{fill:#e3b341}.r{fill:#ff7b72}.b{fill:#79c0ff}.w{fill:#f0f6fc;font-weight:600}.c{fill:#c9d1d9;opacity:.75}.t{fill:#9da7b3;font-size:12.5px}
 .h1{fill:#f0f6fc;font-size:34px;font-weight:700}.h2{fill:#c9d1d9;font-size:17px}.h3{fill:#f0f6fc;font-size:20px;font-weight:600}.g3{fill:#7ee787;font-size:20px}
-.a{opacity:0;animation-duration:28.77s;animation-iteration-count:infinite;animation-timing-function:steps(1,end)}
-@keyframes k0{0%{opacity:1}10.426%{opacity:0}}.k0{animation-name:k0}
-@keyframes k1{0%{opacity:1}10.426%{opacity:0}}.k1{animation-name:k1}
-@keyframes k2{0%{opacity:0}10.426%{opacity:1}30.513%{opacity:0}}.k2{animation-name:k2}
-@keyframes k3{0%{opacity:0}10.426%{opacity:1}12.511%{opacity:0}}.k3{animation-name:k3}
-@keyframes k4{0%{opacity:0}12.511%{opacity:1}12.702%{opacity:0}}.k4{animation-name:k4}
-@keyframes k5{0%{opacity:0}12.702%{opacity:1}12.893%{opacity:0}}.k5{animation-name:k5}
-@keyframes k6{0%{opacity:0}12.893%{opacity:1}13.084%{opacity:0}}.k6{animation-name:k6}
-@keyframes k7{0%{opacity:0}13.084%{opacity:1}13.275%{opacity:0}}.k7{animation-name:k7}
-@keyframes k8{0%{opacity:0}13.275%{opacity:1}13.467%{opacity:0}}.k8{animation-name:k8}
-@keyframes k9{0%{opacity:0}13.467%{opacity:1}13.658%{opacity:0}}.k9{animation-name:k9}
-@keyframes k10{0%{opacity:0}13.658%{opacity:1}13.849%{opacity:0}}.k10{animation-name:k10}
-@keyframes k11{0%{opacity:0}13.849%{opacity:1}14.04%{opacity:0}}.k11{animation-name:k11}
-@keyframes k12{0%{opacity:0}14.04%{opacity:1}14.231%{opacity:0}}.k12{animation-name:k12}
-@keyframes k13{0%{opacity:0}14.231%{opacity:1}14.422%{opacity:0}}.k13{animation-name:k13}
-@keyframes k14{0%{opacity:0}14.422%{opacity:1}14.613%{opacity:0}}.k14{animation-name:k14}
-@keyframes k15{0%{opacity:0}14.613%{opacity:1}14.805%{opacity:0}}.k15{animation-name:k15}
-@keyframes k16{0%{opacity:0}14.805%{opacity:1}14.996%{opacity:0}}.k16{animation-name:k16}
-@keyframes k17{0%{opacity:0}14.996%{opacity:1}15.187%{opacity:0}}.k17{animation-name:k17}
-@keyframes k18{0%{opacity:0}15.187%{opacity:1}15.378%{opacity:0}}.k18{animation-name:k18}
-@keyframes k19{0%{opacity:0}15.378%{opacity:1}15.569%{opacity:0}}.k19{animation-name:k19}
-@keyframes k20{0%{opacity:0}15.569%{opacity:1}16.612%{opacity:0}}.k20{animation-name:k20}
-@keyframes k21{0%{opacity:0}16.612%{opacity:1}40.226%{opacity:0}}.k21{animation-name:k21}
-@keyframes k22{0%{opacity:0}16.612%{opacity:1}40.226%{opacity:0}}.k22{animation-name:k22}
-@keyframes k23{0%{opacity:0}16.612%{opacity:1}40.226%{opacity:0}}.k23{animation-name:k23}
-@keyframes k24{0%{opacity:0}16.612%{opacity:1}40.226%{opacity:0}}.k24{animation-name:k24}
-@keyframes k25{0%{opacity:0}16.612%{opacity:1}30.513%{opacity:0}}.k25{animation-name:k25}
-@keyframes k26{0%{opacity:0}30.513%{opacity:1}40.226%{opacity:0}}.k26{animation-name:k26}
-@keyframes k27{0%{opacity:0}30.513%{opacity:1}30.704%{opacity:0}}.k27{animation-name:k27}
-@keyframes k28{0%{opacity:0}30.704%{opacity:1}30.895%{opacity:0}}.k28{animation-name:k28}
-@keyframes k29{0%{opacity:0}30.895%{opacity:1}31.086%{opacity:0}}.k29{animation-name:k29}
-@keyframes k30{0%{opacity:0}31.086%{opacity:1}31.277%{opacity:0}}.k30{animation-name:k30}
-@keyframes k31{0%{opacity:0}31.277%{opacity:1}31.468%{opacity:0}}.k31{animation-name:k31}
-@keyframes k32{0%{opacity:0}31.468%{opacity:1}31.659%{opacity:0}}.k32{animation-name:k32}
-@keyframes k33{0%{opacity:0}31.659%{opacity:1}31.851%{opacity:0}}.k33{animation-name:k33}
-@keyframes k34{0%{opacity:0}31.851%{opacity:1}32.042%{opacity:0}}.k34{animation-name:k34}
-@keyframes k35{0%{opacity:0}32.042%{opacity:1}32.233%{opacity:0}}.k35{animation-name:k35}
-@keyframes k36{0%{opacity:0}32.233%{opacity:1}32.928%{opacity:0}}.k36{animation-name:k36}
-@keyframes k37{0%{opacity:0}32.928%{opacity:1}40.226%{opacity:0}}.k37{animation-name:k37}
-@keyframes k38{0%{opacity:0}32.928%{opacity:1}40.226%{opacity:0}}.k38{animation-name:k38}
-@keyframes k39{0%{opacity:0}32.928%{opacity:1}40.226%{opacity:0}}.k39{animation-name:k39}
-@keyframes k40{0%{opacity:0}32.928%{opacity:1}35.361%{opacity:0}}.k40{animation-name:k40}
-@keyframes k41{0%{opacity:0}35.361%{opacity:1}37.793%{opacity:0}}.k41{animation-name:k41}
-@keyframes k42{0%{opacity:0}37.793%{opacity:1}40.226%{opacity:0}}.k42{animation-name:k42}
-@keyframes k43{0%{opacity:0}40.226%{opacity:1}91.312%{opacity:0}}.k43{animation-name:k43}
-@keyframes k44{0%{opacity:0}40.226%{opacity:1}69.765%{opacity:0}74.283%{opacity:1}91.312%{opacity:0}}.k44{animation-name:k44}
-@keyframes k45{0%{opacity:0}40.226%{opacity:1}69.765%{opacity:0}74.283%{opacity:1}91.312%{opacity:0}}.k45{animation-name:k45}
-@keyframes k46{0%{opacity:0}40.226%{opacity:1}69.765%{opacity:0}74.283%{opacity:1}91.312%{opacity:0}}.k46{animation-name:k46}
-@keyframes k47{0%{opacity:0}40.226%{opacity:1}69.765%{opacity:0}74.283%{opacity:1}91.312%{opacity:0}}.k47{animation-name:k47}
-@keyframes k48{0%{opacity:0}40.226%{opacity:1}48.219%{opacity:0}}.k48{animation-name:k48}
-@keyframes k49{0%{opacity:0}43.006%{opacity:1}69.765%{opacity:0}}.k49{animation-name:k49}
-@keyframes k50{0%{opacity:0}44.744%{opacity:1}69.765%{opacity:0}}.k50{animation-name:k50}
-@keyframes k51{0%{opacity:0}46.481%{opacity:1}69.765%{opacity:0}}.k51{animation-name:k51}
-@keyframes k52{0%{opacity:0}48.219%{opacity:1}69.765%{opacity:0}}.k52{animation-name:k52}
-@keyframes k53{0%{opacity:0}48.219%{opacity:1}69.765%{opacity:0}}.k53{animation-name:k53}
-@keyframes k54{0%{opacity:0}48.219%{opacity:1}69.765%{opacity:0}}.k54{animation-name:k54}
-@keyframes k55{0%{opacity:0}51.694%{opacity:1}69.765%{opacity:0}}.k55{animation-name:k55}
-@keyframes k56{0%{opacity:0}58.645%{opacity:1}69.765%{opacity:0}}.k56{animation-name:k56}
-@keyframes k57{0%{opacity:0}63.162%{opacity:1}69.765%{opacity:0}}.k57{animation-name:k57}
-@keyframes k58{0%{opacity:0}66.29%{opacity:1}69.765%{opacity:0}}.k58{animation-name:k58}
-@keyframes k59{0%{opacity:0}69.765%{opacity:1}74.283%{opacity:0}}.k59{animation-name:k59}
-@keyframes k60{0%{opacity:0}74.283%{opacity:1}91.312%{opacity:0}}.k60{animation-name:k60}
-@keyframes k61{0%{opacity:0}74.283%{opacity:1}91.312%{opacity:0}}.k61{animation-name:k61}
-@keyframes k62{0%{opacity:0}74.283%{opacity:1}91.312%{opacity:0}}.k62{animation-name:k62}
-@keyframes k63{0%{opacity:0}74.283%{opacity:1}91.312%{opacity:0}}.k63{animation-name:k63}
-@keyframes k64{0%{opacity:0}74.283%{opacity:1}91.312%{opacity:0}}.k64{animation-name:k64}
-@keyframes k65{0%{opacity:0}74.283%{opacity:1}91.312%{opacity:0}}.k65{animation-name:k65}
-@keyframes k66{0%{opacity:0}74.283%{opacity:1}91.312%{opacity:0}}.k66{animation-name:k66}
-@keyframes k67{0%{opacity:0}74.283%{opacity:1}91.312%{opacity:0}}.k67{animation-name:k67}
-@keyframes k68{0%{opacity:0}78.454%{opacity:1}91.312%{opacity:0}}.k68{animation-name:k68}
-@keyframes k69{0%{opacity:0}80.886%{opacity:1}91.312%{opacity:0}}.k69{animation-name:k69}
-@keyframes k70{0%{opacity:0}91.312%{opacity:1}}.k70{animation-name:k70}
+.a{opacity:0;animation-duration:30.38s;animation-iteration-count:infinite;animation-timing-function:steps(1,end)}
+@keyframes k0{0%{opacity:1}9.877%{opacity:0}}.k0{animation-name:k0}
+@keyframes k1{0%{opacity:1}9.877%{opacity:0}}.k1{animation-name:k1}
+@keyframes k2{0%{opacity:0}9.877%{opacity:1}25.613%{opacity:0}}.k2{animation-name:k2}
+@keyframes k3{0%{opacity:0}9.877%{opacity:1}11.852%{opacity:0}}.k3{animation-name:k3}
+@keyframes k4{0%{opacity:0}11.852%{opacity:1}12.033%{opacity:0}}.k4{animation-name:k4}
+@keyframes k5{0%{opacity:0}12.033%{opacity:1}12.214%{opacity:0}}.k5{animation-name:k5}
+@keyframes k6{0%{opacity:0}12.214%{opacity:1}12.395%{opacity:0}}.k6{animation-name:k6}
+@keyframes k7{0%{opacity:0}12.395%{opacity:1}12.576%{opacity:0}}.k7{animation-name:k7}
+@keyframes k8{0%{opacity:0}12.576%{opacity:1}12.757%{opacity:0}}.k8{animation-name:k8}
+@keyframes k9{0%{opacity:0}12.757%{opacity:1}12.938%{opacity:0}}.k9{animation-name:k9}
+@keyframes k10{0%{opacity:0}12.938%{opacity:1}13.119%{opacity:0}}.k10{animation-name:k10}
+@keyframes k11{0%{opacity:0}13.119%{opacity:1}13.3%{opacity:0}}.k11{animation-name:k11}
+@keyframes k12{0%{opacity:0}13.3%{opacity:1}13.481%{opacity:0}}.k12{animation-name:k12}
+@keyframes k13{0%{opacity:0}13.481%{opacity:1}13.663%{opacity:0}}.k13{animation-name:k13}
+@keyframes k14{0%{opacity:0}13.663%{opacity:1}13.844%{opacity:0}}.k14{animation-name:k14}
+@keyframes k15{0%{opacity:0}13.844%{opacity:1}14.025%{opacity:0}}.k15{animation-name:k15}
+@keyframes k16{0%{opacity:0}14.025%{opacity:1}14.206%{opacity:0}}.k16{animation-name:k16}
+@keyframes k17{0%{opacity:0}14.206%{opacity:1}14.387%{opacity:0}}.k17{animation-name:k17}
+@keyframes k18{0%{opacity:0}14.387%{opacity:1}14.568%{opacity:0}}.k18{animation-name:k18}
+@keyframes k19{0%{opacity:0}14.568%{opacity:1}14.749%{opacity:0}}.k19{animation-name:k19}
+@keyframes k20{0%{opacity:0}14.749%{opacity:1}15.737%{opacity:0}}.k20{animation-name:k20}
+@keyframes k21{0%{opacity:0}15.737%{opacity:1}31.852%{opacity:0}}.k21{animation-name:k21}
+@keyframes k22{0%{opacity:0}15.737%{opacity:1}31.852%{opacity:0}}.k22{animation-name:k22}
+@keyframes k23{0%{opacity:0}15.737%{opacity:1}31.852%{opacity:0}}.k23{animation-name:k23}
+@keyframes k24{0%{opacity:0}15.737%{opacity:1}31.852%{opacity:0}}.k24{animation-name:k24}
+@keyframes k25{0%{opacity:0}15.737%{opacity:1}31.852%{opacity:0}}.k25{animation-name:k25}
+@keyframes k26{0%{opacity:0}15.737%{opacity:1}31.852%{opacity:0}}.k26{animation-name:k26}
+@keyframes k27{0%{opacity:0}15.737%{opacity:1}31.852%{opacity:0}}.k27{animation-name:k27}
+@keyframes k28{0%{opacity:0}15.737%{opacity:1}31.852%{opacity:0}}.k28{animation-name:k28}
+@keyframes k29{0%{opacity:0}15.737%{opacity:1}25.613%{opacity:0}}.k29{animation-name:k29}
+@keyframes k30{0%{opacity:0}25.613%{opacity:1}38.107%{opacity:0}}.k30{animation-name:k30}
+@keyframes k31{0%{opacity:0}25.613%{opacity:1}25.794%{opacity:0}}.k31{animation-name:k31}
+@keyframes k32{0%{opacity:0}25.794%{opacity:1}25.975%{opacity:0}}.k32{animation-name:k32}
+@keyframes k33{0%{opacity:0}25.975%{opacity:1}26.156%{opacity:0}}.k33{animation-name:k33}
+@keyframes k34{0%{opacity:0}26.156%{opacity:1}26.337%{opacity:0}}.k34{animation-name:k34}
+@keyframes k35{0%{opacity:0}26.337%{opacity:1}26.519%{opacity:0}}.k35{animation-name:k35}
+@keyframes k36{0%{opacity:0}26.519%{opacity:1}26.7%{opacity:0}}.k36{animation-name:k36}
+@keyframes k37{0%{opacity:0}26.7%{opacity:1}26.881%{opacity:0}}.k37{animation-name:k37}
+@keyframes k38{0%{opacity:0}26.881%{opacity:1}27.062%{opacity:0}}.k38{animation-name:k38}
+@keyframes k39{0%{opacity:0}27.062%{opacity:1}27.243%{opacity:0}}.k39{animation-name:k39}
+@keyframes k40{0%{opacity:0}27.243%{opacity:1}27.901%{opacity:0}}.k40{animation-name:k40}
+@keyframes k41{0%{opacity:0}27.901%{opacity:1}31.852%{opacity:0}}.k41{animation-name:k41}
+@keyframes k42{0%{opacity:0}27.901%{opacity:1}31.852%{opacity:0}}.k42{animation-name:k42}
+@keyframes k43{0%{opacity:0}31.852%{opacity:1}64.444%{opacity:0}}.k43{animation-name:k43}
+@keyframes k44{0%{opacity:0}31.852%{opacity:1}64.444%{opacity:0}69.712%{opacity:1}91.77%{opacity:0}}.k44{animation-name:k44}
+@keyframes k45{0%{opacity:0}31.852%{opacity:1}64.444%{opacity:0}69.712%{opacity:1}91.77%{opacity:0}}.k45{animation-name:k45}
+@keyframes k46{0%{opacity:0}31.852%{opacity:1}64.444%{opacity:0}69.712%{opacity:1}91.77%{opacity:0}}.k46{animation-name:k46}
+@keyframes k47{0%{opacity:0}31.852%{opacity:1}38.107%{opacity:0}}.k47{animation-name:k47}
+@keyframes k48{0%{opacity:0}34.486%{opacity:1}64.444%{opacity:0}}.k48{animation-name:k48}
+@keyframes k49{0%{opacity:0}36.132%{opacity:1}64.444%{opacity:0}}.k49{animation-name:k49}
+@keyframes k50{0%{opacity:0}38.107%{opacity:1}91.77%{opacity:0}}.k50{animation-name:k50}
+@keyframes k51{0%{opacity:0}38.107%{opacity:1}64.444%{opacity:0}}.k51{animation-name:k51}
+@keyframes k52{0%{opacity:0}38.107%{opacity:1}64.444%{opacity:0}}.k52{animation-name:k52}
+@keyframes k53{0%{opacity:0}38.107%{opacity:1}64.444%{opacity:0}}.k53{animation-name:k53}
+@keyframes k54{0%{opacity:0}41.728%{opacity:1}64.444%{opacity:0}}.k54{animation-name:k54}
+@keyframes k55{0%{opacity:0}41.728%{opacity:1}64.444%{opacity:0}}.k55{animation-name:k55}
+@keyframes k56{0%{opacity:0}41.728%{opacity:1}64.444%{opacity:0}}.k56{animation-name:k56}
+@keyframes k57{0%{opacity:0}51.605%{opacity:1}64.444%{opacity:0}}.k57{animation-name:k57}
+@keyframes k58{0%{opacity:0}55.556%{opacity:1}64.444%{opacity:0}}.k58{animation-name:k58}
+@keyframes k59{0%{opacity:0}59.177%{opacity:1}64.444%{opacity:0}}.k59{animation-name:k59}
+@keyframes k60{0%{opacity:0}59.177%{opacity:1}64.444%{opacity:0}}.k60{animation-name:k60}
+@keyframes k61{0%{opacity:0}64.444%{opacity:1}69.712%{opacity:0}}.k61{animation-name:k61}
+@keyframes k62{0%{opacity:0}64.444%{opacity:1}69.712%{opacity:0}}.k62{animation-name:k62}
+@keyframes k63{0%{opacity:0}69.712%{opacity:1}91.77%{opacity:0}}.k63{animation-name:k63}
+@keyframes k64{0%{opacity:0}69.712%{opacity:1}91.77%{opacity:0}}.k64{animation-name:k64}
+@keyframes k65{0%{opacity:0}69.712%{opacity:1}91.77%{opacity:0}}.k65{animation-name:k65}
+@keyframes k66{0%{opacity:0}69.712%{opacity:1}91.77%{opacity:0}}.k66{animation-name:k66}
+@keyframes k67{0%{opacity:0}69.712%{opacity:1}91.77%{opacity:0}}.k67{animation-name:k67}
+@keyframes k68{0%{opacity:0}69.712%{opacity:1}91.77%{opacity:0}}.k68{animation-name:k68}
+@keyframes k69{0%{opacity:0}77.613%{opacity:1}91.77%{opacity:0}}.k69{animation-name:k69}
+@keyframes k70{0%{opacity:0}79.588%{opacity:1}91.77%{opacity:0}}.k70{animation-name:k70}
+@keyframes k71{0%{opacity:0}83.868%{opacity:1}91.77%{opacity:0}}.k71{animation-name:k71}
+@keyframes k72{0%{opacity:0}85.844%{opacity:1}91.77%{opacity:0}}.k72{animation-name:k72}
+@keyframes k73{0%{opacity:0}91.77%{opacity:1}}.k73{animation-name:k73}
 @media (prefers-reduced-motion:reduce){.a{animation:none}.s{opacity:1}}
 </style>
 <rect x=".5" y=".5" width="853" height="376" rx="10" fill="#0d1117" stroke="#30363d"/>
@@ -104,53 +107,56 @@ text{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"DejaVu Sa
 <text class="a k19" x="18" y="57"><tspan class="g">$ </tspan><tspan class="w">fairshare statu</tspan><tspan class="c">█</tspan></text>
 <text class="a k20" x="18" y="57"><tspan class="g">$ </tspan><tspan class="w">fairshare status</tspan><tspan class="c">█</tspan></text>
 <text class="a k21" x="18" y="57"><tspan class="g">$ </tspan><tspan class="w">fairshare status</tspan></text>
-<text class="a k22" x="18" y="76"><tspan class="g">&gt;</tspan><tspan class="f"> two          claude-pro     score   1.67  seven_day 55% used, resets in 27h</tspan></text>
-<text class="a k23" x="18" y="95"><tspan class="f"> </tspan><tspan class="f"> one          claude-pro     score   1.56  seven_day 25% used, resets in 48h</tspan></text>
-<text class="a k24" x="18" y="114"><tspan class="f"> </tspan><tspan class="f"> three        claude-pro     score  -2.00  five_hour 100% used, resets in 2.0h</tspan><tspan class="y">  [avoid] usable at 16:12</tspan></text>
-<text class="a k25" x="18" y="152"><tspan class="g">$ </tspan><tspan class="c">█</tspan></text>
-<text class="a k26" x="427" y="25" text-anchor="middle"><tspan class="t">2/3  a session starts on the best account</tspan></text>
-<text class="a k27" x="18" y="152"><tspan class="g">$ </tspan><tspan class="c">█</tspan></text>
-<text class="a k28" x="18" y="152"><tspan class="g">$ </tspan><tspan class="w">f</tspan><tspan class="c">█</tspan></text>
-<text class="a k29" x="18" y="152"><tspan class="g">$ </tspan><tspan class="w">fa</tspan><tspan class="c">█</tspan></text>
-<text class="a k30" x="18" y="152"><tspan class="g">$ </tspan><tspan class="w">fai</tspan><tspan class="c">█</tspan></text>
-<text class="a k31" x="18" y="152"><tspan class="g">$ </tspan><tspan class="w">fair</tspan><tspan class="c">█</tspan></text>
-<text class="a k32" x="18" y="152"><tspan class="g">$ </tspan><tspan class="w">fairs</tspan><tspan class="c">█</tspan></text>
-<text class="a k33" x="18" y="152"><tspan class="g">$ </tspan><tspan class="w">fairsh</tspan><tspan class="c">█</tspan></text>
-<text class="a k34" x="18" y="152"><tspan class="g">$ </tspan><tspan class="w">fairsha</tspan><tspan class="c">█</tspan></text>
-<text class="a k35" x="18" y="152"><tspan class="g">$ </tspan><tspan class="w">fairshar</tspan><tspan class="c">█</tspan></text>
-<text class="a k36" x="18" y="152"><tspan class="g">$ </tspan><tspan class="w">fairshare</tspan><tspan class="c">█</tspan></text>
-<text class="a k37" x="18" y="152"><tspan class="g">$ </tspan><tspan class="w">fairshare</tspan></text>
-<text class="a k38" x="18" y="171"><tspan class="f">  1 </tspan><tspan class="g">&gt;</tspan><tspan class="f"> two          seven_day 55% used, resets in 27h</tspan></text>
-<text class="a k39" x="18" y="190"><tspan class="f">  2 </tspan><tspan class="g"> </tspan><tspan class="f"> one          seven_day 25% used, resets in 48h</tspan></text>
-<text class="a k40" x="18" y="209"><tspan class="b">starting two in 3 s · Enter = now · 1-2 = that account · q = quit</tspan></text>
-<text class="a k41" x="18" y="209"><tspan class="b">starting two in 2 s · Enter = now · 1-2 = that account · q = quit</tspan></text>
-<text class="a k42" x="18" y="209"><tspan class="b">starting two in 1 s · Enter = now · 1-2 = that account · q = quit</tspan></text>
-<text class="a k43 s" x="427" y="25" text-anchor="middle"><tspan class="t">3/3  near a limit, the session moves itself</tspan></text>
-<text class="a k44 s" x="18" y="57"><tspan class="d">&gt; </tspan><tspan class="w">add retries to the upload client</tspan></text>
-<text class="a k45 s" x="18" y="304"><tspan class="d">──────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
-<text class="a k46 s" x="18" y="323"><tspan class="d">&gt; </tspan><tspan class="c">█</tspan></text>
-<text class="a k47 s" x="18" y="342"><tspan class="d">──────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
-<text class="a k48" x="18" y="361"><tspan class="d">two · 5h 20% · 7d 55%</tspan></text>
-<text class="a k49 s" x="18" y="95"><tspan class="g">● </tspan><tspan class="f">Read src/upload.py</tspan></text>
-<text class="a k50 s" x="18" y="114"><tspan class="g">● </tspan><tspan class="f">Update src/upload.py (+24 −6)</tspan></text>
-<text class="a k51 s" x="18" y="133"><tspan class="g">● </tspan><tspan class="f">Bash pytest -q · 41 passed</tspan></text>
-<text class="a k52 s" x="18" y="152"><tspan class="d">              · · ·  40 minutes later  · · ·</tspan></text>
-<text class="a k53 s" x="18" y="171"><tspan class="g">● </tspan><tspan class="f">Update src/retry.py</tspan></text>
-<text class="a k54 s" x="18" y="361"><tspan class="d">two · </tspan><tspan class="y">5h 95% (16:00)</tspan><tspan class="d"> · 7d 62%</tspan></text>
-<text class="a k55 s" x="18" y="190"><tspan class="d">  ↳ fairshare tells the agent: </tspan><tspan class="b">account two is at 95% of its 5h window … Best other account: one</tspan></text>
-<text class="a k56 s" x="18" y="209"><tspan class="g">● </tspan><tspan class="w">two is at 95%: checkpointing, then moving this session to one.</tspan></text>
-<text class="a k57 s" x="18" y="228"><tspan class="g">● </tspan><tspan class="f">Bash fairshare checkpoint "upload.py retries done; retry.py next"</tspan></text>
-<text class="a k58 s" x="18" y="247"><tspan class="g">● </tspan><tspan class="f">Bash fairshare pickup</tspan></text>
-<text class="a k59" x="18" y="57"><tspan class="b">fairshare · picking up 7c1e04b2 (Opus 5.5 · high)…</tspan></text>
-<text class="a k60" x="18" y="95"><tspan class="g">● </tspan><tspan class="f">Bash pytest -q · 41 passed</tspan></text>
-<text class="a k61" x="18" y="114"><tspan class="g">● </tspan><tspan class="f">Update src/retry.py</tspan></text>
-<text class="a k62" x="18" y="133"><tspan class="g">● </tspan><tspan class="w">two is at 95%: checkpointing, then moving this session to one.</tspan></text>
-<text class="a k63" x="18" y="152"><tspan class="g">● </tspan><tspan class="f">Bash fairshare checkpoint "upload.py retries done; retry.py next"</tspan></text>
-<text class="a k64" x="18" y="171"><tspan class="g">● </tspan><tspan class="f">Bash fairshare pickup</tspan></text>
-<text class="a k65" x="18" y="209"><tspan class="d">&gt; </tspan><tspan class="w">fairshare moved this session from account two to account one because two is near its usage limit.</tspan></text>
-<text class="a k66" x="18" y="228"><tspan class="d">  </tspan><tspan class="w">Continue where you left off.</tspan></text>
-<text class="a k67" x="18" y="361"><tspan class="d">one · 5h 5% · 7d 25%</tspan></text>
-<text class="a k68" x="18" y="266"><tspan class="g">● </tspan><tspan class="f">Update src/retry.py (+18 −2)</tspan></text>
-<text class="a k69" x="18" y="285"><tspan class="g">● </tspan><tspan class="f">Bash pytest -q · 44 passed</tspan></text>
-<text class="a k70" x="427" y="212" text-anchor="middle"><tspan class="g3">$ </tspan><tspan class="h3">pipx install fairshare-cli</tspan></text>
+<text class="a k22" x="18" y="76"><tspan class="g">&gt;</tspan><tspan class="f"> two          claude-pro     score   1.67  seven_day 55% used, resets in 27h · continue</tspan></text>
+<text class="a k23" x="18" y="95"><tspan class="f">  one          claude-pro     score   1.56  seven_day 25% used, resets in 48h · continue</tspan></text>
+<text class="a k24" x="18" y="114"><tspan class="f">  three        claude-pro     score  -2.00  five_hour 100% used, resets in 2.0h · handoff</tspan><tspan class="y">  [avoid]</tspan></text>
+<text class="a k25" x="18" y="133"><tspan class="y">usable at 16:12</tspan></text>
+<text class="a k26" x="18" y="152"><tspan class="f">why two: two before one (score 1.67 vs 1.56: room left per hour until it resets, so room that would</tspan></text>
+<text class="a k27" x="18" y="171"><tspan class="f">expire unused is spent first); two: seven_day 55% used, resets in 27h; one: seven_day 25% used, resets</tspan></text>
+<text class="a k28" x="18" y="190"><tspan class="f">in 48h</tspan></text>
+<text class="a k29" x="18" y="228"><tspan class="g">$ </tspan><tspan class="c">█</tspan></text>
+<text class="a k30" x="427" y="25" text-anchor="middle"><tspan class="t">2/3  a session starts on the best account</tspan></text>
+<text class="a k31" x="18" y="228"><tspan class="g">$ </tspan><tspan class="c">█</tspan></text>
+<text class="a k32" x="18" y="228"><tspan class="g">$ </tspan><tspan class="w">f</tspan><tspan class="c">█</tspan></text>
+<text class="a k33" x="18" y="228"><tspan class="g">$ </tspan><tspan class="w">fa</tspan><tspan class="c">█</tspan></text>
+<text class="a k34" x="18" y="228"><tspan class="g">$ </tspan><tspan class="w">fai</tspan><tspan class="c">█</tspan></text>
+<text class="a k35" x="18" y="228"><tspan class="g">$ </tspan><tspan class="w">fair</tspan><tspan class="c">█</tspan></text>
+<text class="a k36" x="18" y="228"><tspan class="g">$ </tspan><tspan class="w">fairs</tspan><tspan class="c">█</tspan></text>
+<text class="a k37" x="18" y="228"><tspan class="g">$ </tspan><tspan class="w">fairsh</tspan><tspan class="c">█</tspan></text>
+<text class="a k38" x="18" y="228"><tspan class="g">$ </tspan><tspan class="w">fairsha</tspan><tspan class="c">█</tspan></text>
+<text class="a k39" x="18" y="228"><tspan class="g">$ </tspan><tspan class="w">fairshar</tspan><tspan class="c">█</tspan></text>
+<text class="a k40" x="18" y="228"><tspan class="g">$ </tspan><tspan class="w">fairshare</tspan><tspan class="c">█</tspan></text>
+<text class="a k41" x="18" y="228"><tspan class="g">$ </tspan><tspan class="w">fairshare</tspan></text>
+<text class="a k42" x="18" y="247"><tspan class="f">fairshare -&gt; two (seven_day 55% used, resets in 27h)</tspan></text>
+<text class="a k43 s" x="18" y="57"><tspan class="d">&gt; </tspan><tspan class="w">add retries to the upload client</tspan></text>
+<text class="a k44 s" x="18" y="304"><tspan class="d">──────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text class="a k45 s" x="18" y="323"><tspan class="d">&gt; </tspan><tspan class="c">█</tspan></text>
+<text class="a k46 s" x="18" y="342"><tspan class="d">──────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text class="a k47" x="18" y="361"><tspan class="d">two · 5h 20% · 7d 55%</tspan></text>
+<text class="a k48 s" x="18" y="76"><tspan class="g">● </tspan><tspan class="f">Update src/upload.py (+24 −6)</tspan></text>
+<text class="a k49 s" x="18" y="95"><tspan class="g">● </tspan><tspan class="f">Bash pytest -q · 41 passed</tspan></text>
+<text class="a k50 s" x="427" y="25" text-anchor="middle"><tspan class="t">3/3  near a limit, the work hands off to a fresh session</tspan></text>
+<text class="a k51 s" x="18" y="114"><tspan class="d">              · · ·  40 minutes later  · · ·</tspan></text>
+<text class="a k52 s" x="18" y="133"><tspan class="g">● </tspan><tspan class="f">Update src/retry.py</tspan></text>
+<text class="a k53 s" x="18" y="361"><tspan class="d">two · </tspan><tspan class="y">5h 92% (16:00)</tspan><tspan class="d"> · 7d 62% · </tspan><tspan class="y">handoff</tspan></text>
+<text class="a k54 s" x="18" y="152"><tspan class="d">  ↳ fairshare tells the agent: </tspan><tspan class="b">fairshare: account two is in its handoff stage: write your checkpoint and</tspan></text>
+<text class="a k55 s" x="18" y="171"><tspan class="d">    </tspan><tspan class="b">hand off now with fairshare handoff "&lt;what is done, what is next, open decisions, files touched&gt;";</tspan></text>
+<text class="a k56 s" x="18" y="190"><tspan class="d">    </tspan><tspan class="b">it moves this session's workers on two and continues the work on one.</tspan></text>
+<text class="a k57 s" x="18" y="209"><tspan class="g">● </tspan><tspan class="w">two is in its handoff stage: writing my note and handing off to one.</tspan></text>
+<text class="a k58 s" x="18" y="228"><tspan class="g">● </tspan><tspan class="f">Bash fairshare handoff "upload.py retries done, 41 tests pass; next: backoff in retry.py"</tspan></text>
+<text class="a k59" x="18" y="247"><tspan class="d">  ⎿ </tspan><tspan class="f">…/.local/state/fairshare/checkpoints/7c1e04b2-5d3a-4f1e-9b2a-0c4d8e6f1a3b.md</tspan></text>
+<text class="a k60" x="18" y="266"><tspan class="d">    </tspan><tspan class="f">the launcher will stop this session and start a fresh one on one that reads the note first</tspan></text>
+<text class="a k61" x="18" y="57"><tspan class="b">fairshare · handing off 7c1e04b2 (Opus 5.5 · high)…</tspan></text>
+<text class="a k62" x="18" y="76"><tspan class="f">fairshare -&gt; one (seven_day 25% used, resets in 47h)</tspan></text>
+<text class="a k63" x="18" y="57"><tspan class="d">&gt; </tspan><tspan class="w">This session continues session 7c1e04b2-5d3a-4f1e-9b2a-0c4d8e6f1a3b, which was stopped at 14:53 on</tspan></text>
+<text class="a k64" x="18" y="76"><tspan class="d">  </tspan><tspan class="w">account two to hand off. Its folder: /work/upload-client. Read its checkpoint note</tspan></text>
+<text class="a k65" x="18" y="95"><tspan class="d">  </tspan><tspan class="w">…/.local/state/fairshare/checkpoints/7c1e04b2-5d3a-4f1e-9b2a-0c4d8e6f1a3b.md first; it is the</tspan></text>
+<text class="a k66" x="18" y="114"><tspan class="d">  </tspan><tspan class="w">session's own account of where it stood. … Then continue the work. First say in one line what you are</tspan></text>
+<text class="a k67" x="18" y="133"><tspan class="d">  </tspan><tspan class="w">picking up.</tspan></text>
+<text class="a k68" x="18" y="361"><tspan class="d">one · 5h 5% · 7d 25%</tspan></text>
+<text class="a k69" x="18" y="171"><tspan class="g">● </tspan><tspan class="f">Read 7c1e04b2-5d3a-4f1e-9b2a-0c4d8e6f1a3b.md</tspan></text>
+<text class="a k70" x="18" y="190"><tspan class="g">● </tspan><tspan class="w">Picking up the upload client: retries done in upload.py, backoff in retry.py next.</tspan></text>
+<text class="a k71" x="18" y="209"><tspan class="g">● </tspan><tspan class="f">Update src/retry.py (+18 −2)</tspan></text>
+<text class="a k72" x="18" y="228"><tspan class="g">● </tspan><tspan class="f">Bash pytest -q · 44 passed</tspan></text>
+<text class="a k73" x="427" y="212" text-anchor="middle"><tspan class="g3">$ </tspan><tspan class="h3">pipx install fairshare-cli</tspan></text>
 </svg>

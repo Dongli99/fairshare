@@ -110,3 +110,7 @@ class Checkpoints(Work):
         first = (f"Read its checkpoint note {path} first; it is the session's own account of "
                  "where it stood.")
         self.assertIn(f"Its folder: {self.here}. {first} Run `fairshare transcript gone", prompt)
+
+    def test_a_handoff_prompt_says_the_session_was_stopped_to_hand_off(self):
+        store.note_session(SessionSeen("live", str(self.here), "/t/x.jsonl"), "a", NOW)
+        self.assertIn("on account a to hand off.", cli._pickup_prompt(store.session("live"), NOW))

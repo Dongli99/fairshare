@@ -1311,7 +1311,7 @@ def _pickup_prompt(rec: SessionRecord, now: float, handed: bool = False) -> str:
         why = (f"which stopped at {_clock(rec.stranded_at, now)} because account {rec.account} "
                "hit its usage limit")
     else:
-        why = f"which was stopped at {_clock(now, now)} on account {rec.account} to move it"
+        why = f"which was stopped at {_clock(now, now)} on account {rec.account} to hand off"
     note = store.checkpoint_path(rec.id)
     first = [f"Read its checkpoint note {note} first; it is the session's own account of where "
              "it stood."] if note and note.is_file() else []
