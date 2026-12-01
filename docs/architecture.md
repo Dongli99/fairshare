@@ -517,8 +517,11 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     write a checkpoint first (decision 22), or hand off to a fresh session (decision 23).
     - **Reset-aware** (amended by decision 25: waiting is now the default). Claude Code
       resumes a session its limit stopped by itself, once the limit resets (observed 2.1.322,
-      2026-11-11; `RESUMES_AT_RESET` in the adapter): waiting keeps the whole context and costs
-      no re-read. So the launcher, after confirming an automatic request, finds which limit
+      2026-11-11; `RESUMES_AT_RESET` in the adapter): waiting keeps the whole context. It
+      costs no re-read only while the cache lives: Claude Code caches a main session for an
+      hour (its transcripts' usage, 2026-12-01: every main-session cache write was the 1-hour
+      kind; over half of the turns after a gap past an hour read nothing from it), so a reset
+      further away is paid for as a move is. So the launcher, after confirming an automatic request, finds which limit
       holds the account and when it lifts (`_limit`: of the plan windows at their limit, a week
       at `long_exhausted_pct`, a short window at `short_hot_pct`, the one that resets last).
       Unless a move is opted in (`resume_wait_minutes`, decision 25) it does not stop the

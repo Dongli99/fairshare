@@ -228,7 +228,8 @@ the session is marked as stopped, and:
 - **In a session started by `fairshare`**, the launcher checks that the account really is out (it
   asks every account's usage again; a passing rate-limit error changes nothing). Then, by default,
   it leaves the session alone: Claude Code resumes it by itself at the reset, with its whole
-  context and no re-read. One line says so once, `fairshare: work is out (5h limit) · Claude Code
+  context (and no re-read when the reset is within the hour Claude Code keeps the conversation
+  cached; later, the resume reads it again, as a move would). One line says so once, `fairshare: work is out (5h limit) · Claude Code
   resumes this session at 15:40 · ! fairshare pickup moves it to play now` (or `no account can
   take work now (the soonest: play, usable at 16:10)`), and the status bar reads `out · 5h limit ·
   resumes 15:40 · ! fairshare pickup moves it to play now` until the reset.

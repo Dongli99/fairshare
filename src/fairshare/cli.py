@@ -1226,9 +1226,11 @@ def _waits(s: Survey, rec: SessionRecord, req: Request, lim: tuple[str, float] |
            ) -> float | None:
     """The reset to leave a stopped session waiting for, or None to move it. Waiting is the
     default whenever the provider resumes such a session by itself and the reset is known: it
-    keeps its whole context and costs no re-read. `resume_wait_minutes` N opts in to a move when
-    the reset is more than N minutes away (0: always), and only to an account that can take work
-    with the session's model; with none, it waits."""
+    keeps its whole context, and costs no re-read only when the reset comes within the cache's
+    life (an hour, for one provider); past that a resume reads it again, as a move would.
+    `resume_wait_minutes` N opts in to a move when the reset is more than N minutes away
+    (0: always), and only to an account that can take work with the session's model; with none,
+    it waits."""
     v = _verdict(s, rec.account)
     if v is None or lim is None or not providers.get(v.account.provider).resumes_at_reset:
         return None
