@@ -88,6 +88,18 @@ class Capture(Handover):
                          ["costs"], [[[NOW, 0.5], [NOW + 6 * M, 0.75]]])
 
 
+    def test_capture_keeps_the_latest_context_use_and_a_payload_without_it_keeps_it(self):
+        self.capture(context_window={"used_percentage": 42, "context_window_size": 1000000})
+        self.assertEqual(store.session(SID).context, 42.0)
+        self.capture(context_window={"used_percentage": None})   # early, or after /compact
+        self.capture(context_window={"used_percentage": True})
+        self.capture()
+        self.assertEqual(store.session(SID).context, 42.0)
+        self.capture(context_window={"used_percentage": 7.5})
+        self.assertEqual(json.loads((self.tmp / "state/sessions" / f"{SID}.json").read_text())
+                         ["context"], 7.5)
+
+
 def costed(sid, account, rises, cwd="/w/proj", seen=NOW, role=None, parent=None, model="Opus"):
     """A session record whose cost rose by `rises` (one per 10 minutes, ending now)."""
     series, c, t0 = [], 1.0, NOW - 10 * M * len(rises)

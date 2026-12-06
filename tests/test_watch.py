@@ -123,6 +123,24 @@ class Watch(Work):
                          f"worker w-1 was stopped by b's limit: fairshare pickup {sid}\n")
         self.assertEqual(self.watch("--timeout", "5")[1], "nothing happened\n")
 
+    def test_a_worker_near_compaction_once_then_again_after_it_compacted(self):
+        sid = self.worker()
+        context = lambda pct: store.note_session(SessionSeen(sid, context=pct), "b", NOW)
+        context(cli.CONTEXT_SAY_PCT - 1)
+        self.assertEqual(self.watch("--timeout", "5")[1], "nothing happened\n")
+        context(cli.CONTEXT_SAY_PCT)
+        line = (f"worker w-1 has used {cli.CONTEXT_SAY_PCT}% of its context before it compacts: "
+                f"fairshare checkpoint --request w-1\n")
+        self.assertEqual(self.watch("--timeout", "5")[1], line)
+        context(90)
+        self.assertEqual(self.watch("--timeout", "5")[1], "nothing happened\n")
+        context(cli.CONTEXT_REARM_PCT)                          # not yet compacted
+        self.assertEqual(self.watch("--timeout", "5")[1], "nothing happened\n")
+        context(cli.CONTEXT_REARM_PCT - 1)                      # compacted: said again next time
+        self.assertEqual(self.watch("--timeout", "5")[1], "nothing happened\n")
+        context(cli.CONTEXT_SAY_PCT)
+        self.assertEqual(self.watch("--timeout", "5")[1], line)
+
     def test_a_stranded_worker_says_when_its_limit_resets(self):
         """Stage 5c: the provider resumes it then by itself; the main session decides."""
         sid = self.worker()

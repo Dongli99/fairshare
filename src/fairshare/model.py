@@ -126,6 +126,7 @@ class SessionSeen:
     model_name: str | None = None     # its display name
     effort: str | None = None
     cost: float | None = None         # the session's running cost so far, in the payload's unit
+    context: float | None = None      # how full its context is: % of the window it compacts at
 
 
 @dataclass(frozen=True)
@@ -162,6 +163,7 @@ class SessionRecord:
     parent_said: str | None = None    # the main session a worker was last told (cli._tell_parent);
                                       # read as `parent` when not stored
     ended: float | None = None        # when its SessionEnd hook saw it end (cli._session_end)
+    context: float | None = None      # the latest context use a usage hook saw (SessionSeen)
 
 
 ROLE_WORKER = "worker"

@@ -2797,6 +2797,9 @@ def cmd_checkpoint(a) -> int:
 
 WATCH_LOCAL_S = 5.0    # seconds between looks at local state (snapshot, records, notes)
 WATCH_LIST_S = 15.0    # seconds between listings of the running sessions (a subprocess)
+CONTEXT_SAY_PCT = 75   # a worker's context use (% of the window it compacts at) that watch
+                       # says, once, so its main session can ask for a checkpoint first
+CONTEXT_REARM_PCT = 50 # below this again (it compacted), it is said again when it next fills
 
 
 def _watched(here: str) -> list[Worker]:
@@ -2807,7 +2810,9 @@ def _watched(here: str) -> list[Worker]:
 def _watch_local(here: str, acct: Account | None, accounts: list[Account], t: Tuning,
                  now: float) -> list[str]:
     """What concerns the session `here` in local state: the handoff stage (`_stage_lines`), and
-    per worker a checkpoint written, a stop by its limit or a turn end, since watch last said so.
+    per worker a checkpoint written, a stop by its limit, a turn end, or its context filled to
+    CONTEXT_SAY_PCT of the window it compacts at (said again once it fell below
+    CONTEXT_REARM_PCT: a compaction), since watch last said so.
     Said things are marked on the session's record. A checkpoint copied to a worker's new
     session (a pickup) counts as said when the old session's was; a turn end clears the worker's
     busy mark (`_watch_live`), and one older than its stop by its limit goes unsaid."""
@@ -2824,7 +2829,7 @@ def _watch_local(here: str, acct: Account | None, accounts: list[Account], t: Tu
         size = note.stat().st_size if note and note.is_file() else 0
         rec = store.session(w.session)
         found.append((w, note, size, rec and rec.stranded_at, rec and rec.account,
-                      rec and rec.stopped, rec and rec.continues))
+                      rec and rec.stopped, rec and rec.continues, rec and rec.context))
     resets = {}
     for x in {f[4] for f in found if f[3]}:
         a = next((a for a in accounts if a.id == x), None)
@@ -2837,7 +2842,7 @@ def _watch_local(here: str, acct: Account | None, accounts: list[Account], t: Tu
         if old is None:
             return None
         seen, said = dict(old.reported), []
-        for w, note, size, stranded, account, stopped, before in found:
+        for w, note, size, stranded, account, stopped, before, context in found:
             if size > seen.get(f"checkpoint:{w.session}",
                                seen.get(f"checkpoint:{before}", 0) if before else 0):
                 said.append(f"worker {w.name} wrote a checkpoint: {note}")
@@ -2853,6 +2858,13 @@ def _watch_local(here: str, acct: Account | None, accounts: list[Account], t: Tu
                 if not (stranded and stranded >= stopped[0]):
                     said.append(f"worker {w.name} {_turn_end_text(stopped[1])}: "
                                 f"fairshare transcript {w.session[:8]} --tail 1")
+            full = f"context:{w.session}"
+            if context is not None and context < CONTEXT_REARM_PCT:
+                seen.pop(full, None)
+            elif context is not None and context >= CONTEXT_SAY_PCT and not seen.get(full):
+                seen[full] = 1
+                said.append(f"worker {w.name} has used {context:g}% of its context before it "
+                            f"compacts: fairshare checkpoint --request {w.name}")
         events.extend(said)
         return replace(old, reported=seen) if seen != old.reported else None
     store.update_session(here, change)

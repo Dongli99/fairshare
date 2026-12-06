@@ -19,9 +19,9 @@ worker) hears from it only about the handoff stage. A worker hears only its main
 
 ## While workers live
 - Keep `fairshare watch` running as a background command. It exits with one line per event (the
-  handoff stage, a worker's checkpoint, limit, turn end, wait for an answer or end); act on it,
-  then start it again. A worker at its turn end waits for you: `fairshare transcript` shows it.
-  One waiting for an answer needs a person: tell the user at once, with the `attach` command.
+  handoff stage, a worker's checkpoint, limit, turn end, wait for an answer, full context or end);
+  act on it, then start it again. A worker at its turn end waits for you: `fairshare transcript`
+  shows it. One waiting for an answer needs a person: tell the user at once, with its `attach`.
 - A worker stopped by its limit resumes by itself at the reset; `fairshare pickup <its session
   id>` moves it now (it stops only your own workers: stop any other session first, `fairshare
   run -a <its account> stop <its session id>`). Done with a worker: `fairshare worker --remove`.

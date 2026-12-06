@@ -311,7 +311,7 @@ def _read_session(path: Path) -> SessionRecord | None:
                              _text(d.get("moved_to")), _drawn(d.get("drawn")),
                              _limits(d.get("limits")), _stopped(d.get("stopped")),
                              _text(d.get("parent_said")) or _text(d.get("parent")),
-                             _num(d.get("ended")))
+                             _num(d.get("ended")), _num(d.get("context")))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
@@ -358,7 +358,8 @@ def note_session(seen: SessionSeen, account_id: str, now: float,
     each write drops the records unseen for SESSION_KEEP_S. Under a lock: a hook and a usage
     hook may arrive together. None for an id that cannot be a file name. A model `seen` names
     replaces the known model, display name and effort together (the user may change them
-    mid-session); none named keeps them."""
+    mid-session); none named keeps them. Its context use, when `seen` gives one, replaces the
+    known one."""
     if not _SESSION_ID.fullmatch(seen.id):
         return None
     dest = _sessions()
@@ -374,6 +375,8 @@ def note_session(seen: SessionSeen, account_id: str, now: float,
             new = replace(new, model=seen.model, model_name=seen.model_name, effort=seen.effort)
         if seen.cost is not None:
             new = replace(new, costs=add_cost(new.costs, now, seen.cost))
+        if seen.context is not None:
+            new = replace(new, context=seen.context)
         if stranded is not None:
             new = replace(new, waiting_until=None)
         if old and replace(old, seen=now) == new and now - old.seen < SESSION_WRITE_S:

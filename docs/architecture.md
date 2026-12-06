@@ -737,7 +737,8 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     - **`fairshare watch [--timeout SECONDS]`**, inside a session: local state every 5 s, the
       running sessions every 15 s; it exits 0 with one line per event: its account's warning
       (the same marks as the hooks: whichever tells first), a worker's checkpoint note grown, a
-      worker stranded (`fairshare pickup <id>`), a worker's turn end, a worker ended or idle
+      worker stranded (`fairshare pickup <id>`), a worker's turn end, a worker's context use at
+      `CONTEXT_SAY_PCT` (decision 38), a worker ended or idle
       after busy (none of these for a worker marked removed by `fairshare worker --remove NAME`,
       which runs the provider's own removal, `claude rm`, through the worker's account as
       `run -a ID rm` does, and on success, or when that account no longer lists the session,
@@ -1342,6 +1343,19 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     with `usable_in` the time until its binding window resets (`_lifts_in`). Alone, or when every
     eligible account is in that stage, it is used as before. The score is unchanged.
 
+38. **A worker's context near its compaction is said once** (2026-12-05). Compaction replaces
+    a worker's conversation with a summary, and detail the summary drops is lost; a checkpoint
+    written first keeps it on disk. The statusLine payload already carries how full the context
+    is, and background workers run the status line, so nothing new is wired: `session_of` keeps
+    `context_window.used_percentage` as the record's `context` (the latest value; a payload
+    without one keeps it). watch says a worker at `CONTEXT_SAY_PCT` (75) or more once, with
+    `fairshare checkpoint --request <name>`, and forgets that it said so when the value falls
+    below `CONTEXT_REARM_PCT` (50), as a compaction makes it. Fixed numbers, no setting: on the
+    default window compaction runs at about 92%, so 75 leaves a few turns. Not said for the main
+    session itself: Claude Code shows its own. Before 2.1.336 the value was a percent of the
+    whole window, so on a 1M model with the default 400K compaction window it reads about 2.5
+    times too low and the line comes late or never; it never comes wrongly.
+
 ## Known limits
 
 - Below the "nearly full" line, short-window usage plays no part in the ranking.
@@ -1527,6 +1541,7 @@ since it was written but no version was noted; `doctor` is the check. A clean ex
 | `claude stop <id>` (stops a background session; its conversation is kept) | `STOP_ARGS`, `stop_session` | a pickup that asked to stop it says the stop failed and does nothing | `stop --help`, 2.1.330, 2026-11-21; not run live |
 | Skill format: a folder holding `SKILL.md`, front matter between `---` lines with `name` and `description` (all optional; `description` recommended; description text truncated at 1,536 characters in the listing); user skills in `<config>/skills/<name>/` | `SKILLS_DIR`, `SKILL_FILE`, `SKILL_NAME`, `SKILL_SOURCE`, `SKILL_FENCE`, `SKILL_NAME_KEY`, `skill`, `own_skill` | the skill does not load; doctor still checks the file | documented: code.claude.com/docs/en/skills, read 2026-11-11 (no date on the page); loading in a real session: not yet checked live |
 | statusLine payload `model.id`, `model.display_name`, `effort.level` (absent when the model takes no effort level; the level actually run when the set one is unsupported) | `CAPTURE_MODEL`, `CAPTURE_MODEL_ID`, `CAPTURE_MODEL_NAME`, `CAPTURE_EFFORT`, `CAPTURE_EFFORT_LEVEL`, `session_of` | no model recorded: sessions started in place of another take the default model | documented: /statusline, read 2026-11-12 |
+| statusLine payload `context_window.used_percentage` (since 2.1.336 a percent of the auto-compact window, before it of the whole window; null early and after `/compact`) | `CAPTURE_CONTEXT`, `CAPTURE_CONTEXT_USED`, `session_of` | watch never says a worker's context is near its compaction | documented: /statusline, read 2026-12-05; 2.1.337 installed |
 | statusLine payload `cost.total_cost_usd` (an estimate at list price, not a bill; resets to 0 on `/clear`) | `CAPTURE_COST`, `CAPTURE_COST_TOTAL`, `session_of` | no spend: `status` shows `-`, no heaviest clause, no worker cost | documented: /statusline, read 2026-11-12 |
 | A resume on another account (another organization) continues the chat under a new id and drops the earlier thinking with a notice; on the same account it keeps the id; model and effort carry over both ways | none in the adapter: `FAIRSHARE_CONTINUES` (`cli.CONTINUES_ENV`), `store.link_session` | either way works: an id that stays is recorded as itself (the first capture writes the account), a new one is linked to the old (decision 23) | observed: 2.1.322, 2026-11-12 (live; agent-view docs: a resume "either continues that session under the same ID, or starts a copy under a new ID") |
 | `--resume <id>` (any project's session; the same id), `--model`, `--effort`; `--resume <id> --bg` (the same id on 2.1.257+, or a copy with a `note:` line on stderr; with saved background state, a copy whenever more than the prompt follows, 2.1.330) | `RESUME_ARGS`, `MODEL_ARGS`, `EFFORT_ARGS`, `RESUME_BARE`, `COPY_NOTE`, `resume_args`, `model_args`, `background`, `copy_note` | a pickup fails with the tool's own message; the countdown's cancel hint is wrong | documented: CLI reference, /sessions, /agent-view, read 2026-11-12; `--effort` with `--bg` not stated; not run live |

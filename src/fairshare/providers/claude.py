@@ -222,6 +222,12 @@ CAPTURE_EFFORT, CAPTURE_EFFORT_LEVEL = "effort", "level"
 # tool, not a bill; it resets to 0 when `/clear` starts a new session. Documented: /statusline,
 # read 2026-11-12.
 CAPTURE_COST, CAPTURE_COST_TOTAL = "cost", "total_cost_usd"
+# How full the session's context is (`context_window.used_percentage`): since 2.1.336, a percent
+# of the auto-compact window (the size at which the tool compacts the conversation; of the whole
+# window when auto-compaction is off), so 100 is about where it compacts; before 2.1.336, a percent
+# of the whole window. Null early in a session and after `/compact` until the next response.
+# Documented: /statusline, read 2026-12-05.
+CAPTURE_CONTEXT, CAPTURE_CONTEXT_USED = "context_window", "used_percentage"
 # The statusLine re-runs on a timer as well as on events (seconds, minimum 1; documented). The bar
 # then re-reads the local snapshot once a minute, which costs nothing.
 STATUS_REFRESH_KEY, STATUS_REFRESH_S = "refreshInterval", 60
@@ -348,14 +354,18 @@ def _session(raw: object) -> SessionSeen | None:
 
 
 def session_of(raw: object) -> SessionSeen | None:
-    """The session a statusLine payload describes, with its running cost when given and its
-    model and effort level when the payload names a model; else None."""
+    """The session a statusLine payload describes, with its running cost and its context use
+    when given, and its model and effort level when the payload names a model; else None."""
     if (seen := _session(raw)) is None:
         return None
     cost = raw[CAPTURE_COST].get(CAPTURE_COST_TOTAL) if isinstance(raw.get(CAPTURE_COST),
                                                                    dict) else None
     if isinstance(cost, (int, float)) and not isinstance(cost, bool) and cost >= 0:
         seen = replace(seen, cost=float(cost))
+    used = raw[CAPTURE_CONTEXT].get(CAPTURE_CONTEXT_USED) \
+        if isinstance(raw.get(CAPTURE_CONTEXT), dict) else None
+    if isinstance(used, (int, float)) and not isinstance(used, bool) and used >= 0:
+        seen = replace(seen, context=float(used))
     if (model := _str(raw.get(CAPTURE_MODEL), CAPTURE_MODEL_ID)) is None:
         return seen
     return replace(seen, model=model, model_name=_str(raw[CAPTURE_MODEL], CAPTURE_MODEL_NAME),

@@ -446,7 +446,11 @@ run the commands yourself, from inside a session:
   worker ends in it, watch says once how it ended, read from the worker's transcript: `worker
   fs-parser no longer waits: a person allowed it` (or denied it, or `nobody answered, so it was
   denied (the prompt timed out)`; `(answered, or timed out)` when it cannot tell), so a wait
-  that ended is not chased), or a worker ended or went idle (never for a worker removed with `--remove`). A worker's turn end comes from its own `Stop` hook, which
+  that ended is not chased), a worker's context is 75% full, measured against the size at which
+  Claude Code compacts it (`worker fs-parser has used 78% of its context before it compacts:
+  fairshare checkpoint --request fs-parser`; said once, and again only after it fell below 50%,
+  as a compaction does; a checkpoint written first keeps what the compaction's summary may
+  drop), or a worker ended or went idle (never for a worker removed with `--remove`). A worker's turn end comes from its own `Stop` hook, which
   fairshare wires in the hub: Claude Code's list of sessions can call a worker busy for hours
   after it stopped. The main session keeps it running as a background command and starts it
   again after each event; `--timeout SECONDS` gives up with `nothing happened`.
