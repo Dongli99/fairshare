@@ -333,7 +333,8 @@ When no account that can work has it, a terminal asks whether to start on the to
 its default model or quit; without a terminal it refuses, naming `--model`. A session that
 names no model is checked against the model it would start on (`ANTHROPIC_MODEL`, or `model` in
 your settings): an account with that model's week spent is skipped, and when every account has
-it spent, fairshare starts as ranked and prints the warning below.
+it spent, fairshare starts as ranked and prints the per-model warning listed under
+[Usage at launch](#usage-at-launch).
 
 `! fairshare ...` and `/fairshare ...` are the same commands by two routes:
 
