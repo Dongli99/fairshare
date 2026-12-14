@@ -97,6 +97,24 @@ class Parse(unittest.TestCase):
         self.assertEqual(windows(got), {"five_hour": (0, at(2026, 11, 17, 16, zone=van)),
                                         "seven_day": (48, at(2026, 11, 19, 2, 59, zone=van))})
 
+    def test_the_elapsed_part_of_2_1_347(self):
+        """Recorded 2026-12-14 on macOS: how far into the window it is, between the use and the
+        reset. Until it was read, every probe said "not understood"."""
+        got = claude.parse_usage(
+            "You are currently using your subscription to power your Claude Code usage\n\n"
+            "Current session: 99% used · 4h 31m of 5h · resets Dec 14 at 4pm "
+            "(America/Vancouver)\n"
+            "Current week (all models): 47% used · day 5 of 7 · resets Dec 17 at 3am "
+            "(America/Vancouver)\n\n"
+            "What's contributing to your usage?\n"
+            "Approximate · sessions on this machine only · shares overlap\n\n"
+            "Last 24h · 1855 requests · 38 sessions\n"
+            "  73%  Start fresh when you switch tasks · run /clear\n",
+            at(2026, 12, 14, 15, 30))
+        van = ZoneInfo("America/Vancouver")
+        self.assertEqual(windows(got), {"five_hour": (99, at(2026, 12, 14, 16, zone=van)),
+                                        "seven_day": (47, at(2026, 12, 17, 3, zone=van))})
+
     def test_the_year_rolls_over(self):
         dec30 = at(2026, 12, 30, 12)
         got = claude.parse_usage("Current week (all models): 50% used · resets Jan 2 at 3am "

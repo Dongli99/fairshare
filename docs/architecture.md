@@ -474,7 +474,10 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
       nothing. `run`'s wait loop re-surveys after each sleep, so it probes again at the reset.
     - **Parsing.** Only lines starting with a known label are read (`USAGE_SESSION`,
       `USAGE_WEEK`, `USAGE_MODEL_WEEK`): `N% used · resets <when>`, extra spaces and a missing
-      "used" tolerated. `<when>` is `Mon D at H[:MM]am|pm (Zone/Name)` (2.1.322) or a bare
+      "used" tolerated, and any `· <part>` between the two skipped (2.1.347, 2026-12-14, adds
+      how far into the window it is: `99% used · 4h 31m of 5h · resets ...`, `day 5 of 7`; until
+      it was read every probe said "not understood" and fairshare went by the status-line
+      captures alone). `<when>` is `Mon D at H[:MM]am|pm (Zone/Name)` (2.1.322) or a bare
       `H[:MM]am|pm` (2.1.321); a named zone is read with `zoneinfo`, an unknown or missing one as
       local time. There is no year: the first candidate after `now - SAME_WINDOW_S`, so a
       printed minute that jitters past the reset is not taken for next year's (or, for a bare

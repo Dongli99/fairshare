@@ -326,8 +326,10 @@ def _spaced(text: str) -> str:
 
 _MODEL_LABEL = (_spaced(USAGE_MODEL_WEEK.partition("{}")[0]) + r"\s*(?P<model>[^()]+?)\s*"
                 + _spaced(USAGE_MODEL_WEEK.partition("{}")[2]))
+# Parts between the use and the reset are skipped ("4h 31m of 5h", "day 5 of 7": 2.1.347).
 _USAGE_LINE = re.compile(r"^\s*(?P<label>" + "|".join(_spaced(x) for x in USAGE_WINDOWS)
                          + "|" + _MODEL_LABEL + r")\s*:\s*(?P<pct>\d+(?:\.\d+)?)\s*%\s*(?:used)?"
+                         r"(?:\s*\u00b7(?!\s*resets\s)[^\u00b7]*)*"
                          r"\s*(?:\u00b7\s*resets\s+(?P<when>.*?))?\s*$", re.I)
 # "Nov 17 at 4pm" on macOS; "Nov 17, 4pm" from the same release on Linux (2.1.326)
 _WHEN = re.compile(r"(?:(?P<month>[a-z]{3})[a-z]*\.?\s+(?P<day>\d{1,2})(?:\s+at\s+|\s*,\s*))?"
