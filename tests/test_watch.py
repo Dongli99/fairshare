@@ -171,8 +171,8 @@ class Watch(Work):
         self.stopped(sid, NOW - 60)                        # an earlier turn ended
         self.assertIn("ended its turn", self.watch("--timeout", "5")[1])
         listed = [claude.LiveSession(sid, "w-1", None, waiting=True)]
-        line = (f"worker w-1 is waiting for an answer (a question or a permission prompt) that "
-                f"only a person can give: fairshare run -a b attach {sid[:8]}\n")
+        line = (f"worker w-1 is waiting for an answer (a question, a permission prompt or another "
+                f"dialog) that only a person can give: fairshare run -a b attach {sid[:8]}\n")
         with mock.patch.object(claude, "list_sessions", lambda acct: listed):
             self.assertEqual(self.watch("--timeout", "5")[1], line)
             self.assertEqual(self.watch("--timeout", "20")[1], "nothing happened\n")

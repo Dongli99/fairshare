@@ -820,13 +820,14 @@ class PickupCommand(Stranded):
     def test_inside_another_session_it_starts_in_the_background(self):
         self.record()
         self.trust("b")
-        code, _, err = self.pickup(SID[:8], env={"CLAUDE_CODE_SESSION_ID": "s-other"})
-        self.assertEqual(code, 0, err)
-        self.assertEqual(self.bg_args("b"), ["--bg", "--name", "pickup-0a1b2c3d", "--resume",
-                                             SID, "fairshare moved this session from account a "
-                                             "to account b because a hit its usage limit. "
-                                             "Continue where you left off."])
-        self.assertEqual(store.session(SID).account, "b")           # stranded: in place
+        code, out, err = self.pickup(SID[:8], env={"CLAUDE_CODE_SESSION_ID": "s-other"})
+        self.assertEqual((code, out), (0, "the new session's id is not known yet\n"), err)
+        args = self.bg_args("b")                                    # another account: fresh
+        self.assertEqual(args[:3], ["--bg", "--name", "pickup-0a1b2c3d"])
+        self.assertNotIn("--resume", args)
+        self.assertTrue(args[-1].startswith(f"This session continues session {SID}, which "
+                                            "stopped at "), args[-1])
+        self.assertEqual(store.session(SID).account, "a")           # not linked: id unknown
         self.assertEqual(Path((self.log / "cwd-b").read_text().strip()), self.work.resolve())
         env = dict(l.split("=", 1) for l in (self.log / "env-b").read_text().splitlines()
                    if "=" in l)

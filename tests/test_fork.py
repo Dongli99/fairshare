@@ -71,15 +71,18 @@ class PickupNeverCopies(Running):
         env = self.launched.call_args.args[1]
         self.assertEqual(env["FAIRSHARE_CONTINUES"], f"{os.getpid()}:{SID}")
 
-    def test_background_yes_with_bg_resumes_it_in_the_background(self):
+    def test_background_yes_with_bg_stops_it_and_continues_it_fresh_on_the_other_account(self):
         self.live(f"{SID} x-1 background 100 idle")
-        code, _, err = self.go("pickup", ID8, "--bg", tty=True, answers=["y"])
+        code, out, err = self.go("pickup", ID8, "--bg", tty=True, answers=["y"])
         self.assertEqual(code, 0, err)
         self.assertNotIn("in the middle of a turn", err)            # idle: no turn lost
         self.assertEqual(self.stops(), [SID])
-        self.assertEqual(self.bg_args("b")[:5], ["--bg", "--name", "x-1", "--resume", SID])
-        self.assertNotIn("--fork-session", self.bg_args("b"))
-        self.assertEqual([(r.id, r.account) for r in store.sessions()], [(SID, "b")])
+        args = self.bg_args("b")                                    # another account: fresh
+        self.assertEqual(args[:3], ["--bg", "--name", "x-1"])
+        self.assertNotIn("--resume", args)
+        self.assertTrue(args[-1].startswith(f"{cli.PICKUP_LEAD}{SID}, "), args[-1])
+        self.assertEqual(out, "continued as session s-x-1 on b\n")
+        self.assertEqual({r.id: r.account for r in store.sessions()}, {SID: "a", "s-x-1": "b"})
 
     def test_background_no_does_nothing(self):
         self.live(f"{SID} x-1 background 100 busy")
@@ -243,12 +246,24 @@ class OwnAccountBackground(Running):
                     "nothing done\n"), err)
                 self.assertEqual((self.stops(), self.bg_args("a")), ([], []))
 
-    def test_another_account_is_a_move_with_the_flags(self):
+    def test_another_account_starts_a_fresh_session_that_reads_its_transcript(self):
+        """A background session cannot continue another account's session: Claude Code holds it
+        at a dialog asking a person to approve the account (2.1.347; a fork and
+        --allow-account-switch too). So in the background a move is a fresh session on the
+        target that reads the checkpoint and transcript, linked in its place."""
         code, out, err = self.go("pickup", SID, "--bg", "-a", "a", "-a", "b", "--model", "sonnet")
         self.assertEqual(code, 0, err)
-        self.assertEqual(self.bg_args("b")[:7], ["--bg", "--name", "pickup-0a1b2c3d", "--resume",
-                                                 SID, "--model", "sonnet"])
-        self.assertNotIn("copy", err)
+        args = self.bg_args("b")
+        self.assertEqual(args[:5], ["--bg", "--name", "pickup-0a1b2c3d", "--model", "sonnet"])
+        self.assertNotIn("--resume", args)
+        self.assertTrue(args[-1].startswith(f"{cli.PICKUP_LEAD}{SID}, which was stopped at "),
+                        args[-1])
+        self.assertIn(f"fairshare: {ID8} runs on a, so in the background it continues on b as a "
+                      "fresh session that reads its transcript (Claude Code would wait for a "
+                      "person to approve the account); to keep its whole context, pick it up "
+                      f"from a terminal: fairshare pickup {SID}\n", err)
+        self.assertEqual(store.session("s-pickup-0a1b2c3d").continues, SID)
+        self.assertEqual(store.session(SID).account, "a")
 
     def test_a_copy_the_tool_made_is_said_with_its_note_and_linked(self):
         note = (f"note: session {ID8} is already running in the background, so this started a "
@@ -285,7 +300,7 @@ class OwnAccountBackground(Running):
 
 
 class OwnWorker(Running):
-    """A main session picks up its own worker: stopped without asking, then resumed in place."""
+    """A main session picks up its own worker: stopped without asking, then continued."""
 
     def setUp(self):
         super().setUp()
@@ -295,7 +310,7 @@ class OwnWorker(Running):
         store.update_session(SID, lambda old: SessionRecord(
             **{**vars(old), "role": ROLE_WORKER, "parent": "p-1"}))
 
-    def test_its_main_session_stops_it_without_asking_and_resumes_it_in_place(self):
+    def test_its_main_session_stops_it_without_asking_and_continues_it(self):
         self.live(f"{SID} w-1 background 100 idle")
         code, out, err = self.inside("pickup", SID, sid="p-1")
         self.assertEqual(code, 0, err)
@@ -303,8 +318,10 @@ class OwnWorker(Running):
         self.assertEqual(self.asked.call_count, 0)
         self.assertNotIn("turn", err)
         self.assertIn(f"fairshare: stopped {ID8}\n", err)
-        self.assertEqual(self.bg_args("b")[:5], ["--bg", "--name", "w-1", "--resume", SID])
-        self.assertNotIn("--fork-session", self.bg_args("b"))
+        args = self.bg_args("b")                                    # another account: fresh
+        self.assertEqual(args[:3], ["--bg", "--name", "w-1"])
+        self.assertNotIn("--resume", args)
+        self.assertEqual(store.worker("w-1").session, "s-w-1")      # the worker joins it
 
     def test_busy_says_the_turn_is_lost(self):
         self.live(f"{SID} w-1 background 100 busy")
@@ -371,12 +388,16 @@ class HandoffMovesWorkers(Running):
         code, out, err = self.inside("handoff", "Done A.", launcher=launcher)
         self.assertEqual(code, 0, err)
         self.assertEqual(self.stops(), ["s-wa"])                 # not s-wc, on c
-        self.assertEqual(self.bg_args("b")[:7], ["--bg", "--name", "w-a", "--resume", "s-wa",
-                                                 "--model", "haiku"])
-        self.assertIn("fairshare: picking up s-wa on b, in the background\n", err)
+        args = self.bg_args("b")                                 # fresh: never a resume
+        self.assertEqual(args[:5], ["--bg", "--name", "w-a", "--model", "haiku"])
+        self.assertNotIn("--resume", args)
+        self.assertTrue(args[-1].startswith(f"{cli.PICKUP_LEAD}s-wa, "), args[-1])
+        self.assertIn("in the background it continues on b as a fresh session", err)
         self.assertNotIn("score", err)
-        self.assertEqual([(r.id, r.account) for r in store.sessions() if r.id != SID],
-                         [("s-wa", "b"), ("s-wc", "c")])
+        self.assertEqual({r.id: (r.account, r.moved_to) for r in store.sessions() if r.id != SID},
+                         {"s-wa": ("a", "s-w-a"), "s-w-a": ("b", None), "s-wc": ("c", None)})
+        self.assertEqual({w.name: w.session for w in store.workers()},
+                         {"w-a": "s-w-a", "w-c": "s-wc"})
         self.assertEqual(launcher.wait(timeout=WAIT), -signal.SIGUSR1)
         self.assertEqual(store.take_request(launcher.pid).account, "b")
         self.assertTrue(out.endswith("the launcher will stop this session and start a fresh one "
@@ -432,9 +453,9 @@ class PickupTarget(Running):
         self.record(stranded=None)
         code, out, err = self.go("pickup", SID, "--bg")
         self.assertEqual(code, 0, err)
-        self.assertEqual(self.bg_args("c")[3:5], ["--resume", SID])
+        self.assertEqual(self.bg_args("c")[:3], ["--bg", "--name", "pickup-0a1b2c3d"])
         self.assertEqual(self.bg_args("a") + self.bg_args("b"), [])
-        self.assertIn(f"fairshare: picking up {SID} on c, in the background\n", err)
+        self.assertIn(f"fairshare: {ID8} runs on a, so in the background it continues on c ", err)
 
     def test_inside_a_session_the_launcher_is_asked_with_the_target(self):
         self.record(stranded=None)

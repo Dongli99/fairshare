@@ -599,7 +599,7 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
       the running sessions are looked up by that name (up to 10 s). The ids already live under
       that name are listed before the start and never taken (an earlier pickup or handoff of the
       same session, or a worker picked up before, may still run under it); a new id under it is a
-      resume on another account, or the tool's own copy (said, with its `note:` line when one
+      fresh session on another account (decision 39), or the tool's own copy (said, with its `note:` line when one
       is seen, decision 32), linked to the old one
       (`store.link_session`, decision 23), and a worker's name joins it; otherwise the old record
       is moved. A fork (decision 32) is linked as a copy: it carries `continues`, model, effort
@@ -861,7 +861,8 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     - **Requests** carry a kind (`pickup`, `handoff`, `handoff-note`, `switch`) and the flags
       (`model.Request`); every kind but an automatic pickup is manual (no check that the
       account is out).
-    - **A resume on another account is a copy** (observed on 2.1.322). Each subscription account is its own organization; resumed there, Claude
+    - **A resume on another account is a copy** (observed on 2.1.322; in the background it
+      no longer runs at all, decision 39). Each subscription account is its own organization; resumed there, Claude
       Code continues the chat under a **new id** and drops the earlier thinking with a notice
       ("Claude can't use thinking from another organization…"; it is kept, and usable again
       from the first organization). On the same account the id stays. Model and effort carried
@@ -1320,7 +1321,8 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     hooks rank from local snapshots (`_local_survey`), the commands from a survey. **`handoff`
     does the moving.** It finds the target (with none it says the stage line's words and
     changes nothing), picks up the session's workers that its account lists running there onto
-    the target (stop, resume in place, `_move_workers`), then hands off as before; workers on
+    the target (stop, then resume in place; a fresh session since decision 39,
+    `_move_workers`), then hands off as before; workers on
     other accounts follow the new session through `store.link_session`, which re-parents every
     worker of the old id. **Deleted:** the warning in all its forms, `warning_move`, the launch
     pause and `launch_pause`, the ranking's reasons in what agents run, full reset, `fork`,
@@ -1355,6 +1357,21 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     session itself: Claude Code shows its own. Before 2.1.336 the value was a percent of the
     whole window, so on a 1M model with the default 400K compaction window it reads about 2.5
     times too low and the line comes late or never; it never comes wrongly.
+
+39. **A background pickup onto another account is a fresh session** (2026-12-14; amends
+    decisions 32 and 36). Reported by a user's agent, then checked live on 2.1.347: a handoff
+    moved a worker to the target with `--bg --resume`, and the worker sat 40 minutes at Claude
+    Code's dialog "This session belongs to another account", which only a person can answer.
+    `--fork-session` waits at the same dialog under a new id; `--allow-account-switch` works only
+    with `-p`. So no background start can continue another account's session. Now
+    `_pickup_background` onto another account, once the session is stopped, takes the
+    handoff's fresh path: a new session on the target, named as the pickup would name it, whose
+    first prompt is the pickup prompt (checkpoint note first, transcript tail), linked in the old
+    one's place (`_copied`). It says so in one line and names the terminal pickup, which keeps the
+    whole context. On the same account the background resume stays. The headless note turn
+    (`NOTE_ARGS`) gains `--allow-account-switch`, so a handoff with no note works on a session
+    another account started. No flag or setting was added: the command does what it can and
+    says what it did.
 
 ## Known limits
 
@@ -1543,7 +1560,7 @@ since it was written but no version was noted; `doctor` is the check. A clean ex
 | statusLine payload `model.id`, `model.display_name`, `effort.level` (absent when the model takes no effort level; the level actually run when the set one is unsupported) | `CAPTURE_MODEL`, `CAPTURE_MODEL_ID`, `CAPTURE_MODEL_NAME`, `CAPTURE_EFFORT`, `CAPTURE_EFFORT_LEVEL`, `session_of` | no model recorded: sessions started in place of another take the default model | documented: /statusline, read 2026-11-12 |
 | statusLine payload `context_window.used_percentage` (since 2.1.336 a percent of the auto-compact window, before it of the whole window; null early and after `/compact`) | `CAPTURE_CONTEXT`, `CAPTURE_CONTEXT_USED`, `session_of` | watch never says a worker's context is near its compaction | documented: /statusline, read 2026-12-05; 2.1.337 installed |
 | statusLine payload `cost.total_cost_usd` (an estimate at list price, not a bill; resets to 0 on `/clear`) | `CAPTURE_COST`, `CAPTURE_COST_TOTAL`, `session_of` | no spend: `status` shows `-`, no heaviest clause, no worker cost | documented: /statusline, read 2026-11-12 |
-| A resume on another account (another organization) continues the chat under a new id and drops the earlier thinking with a notice; on the same account it keeps the id; model and effort carry over both ways | none in the adapter: `FAIRSHARE_CONTINUES` (`cli.CONTINUES_ENV`), `store.link_session` | either way works: an id that stays is recorded as itself (the first capture writes the account), a new one is linked to the old (decision 23) | observed: 2.1.322, 2026-11-12 (live; agent-view docs: a resume "either continues that session under the same ID, or starts a copy under a new ID") |
+| A resume on another account (another organization) continues the chat under a new id and drops the earlier thinking with a notice; on the same account it keeps the id; model and effort carry over both ways | none in the adapter: `FAIRSHARE_CONTINUES` (`cli.CONTINUES_ENV`), `store.link_session` | either way works: an id that stays is recorded as itself (the first capture writes the account), a new one is linked to the old (decision 23) | observed: 2.1.322, 2026-11-12 (live; agent-view docs: a resume "either continues that session under the same ID, or starts a copy under a new ID"). 2.1.347, 2026-12-14: in the background (`--bg --resume`, with `--fork-session` too) a session another account started waits at a dialog asking a person to approve the account; `-p --resume` fails at once unless given `--allow-account-switch` (only with `-p`), then runs under the same id: decision 39 |
 | `--resume <id>` (any project's session; the same id), `--model`, `--effort`; `--resume <id> --bg` (the same id on 2.1.257+, or a copy with a `note:` line on stderr; with saved background state, a copy whenever more than the prompt follows, 2.1.330) | `RESUME_ARGS`, `MODEL_ARGS`, `EFFORT_ARGS`, `RESUME_BARE`, `COPY_NOTE`, `resume_args`, `model_args`, `background`, `copy_note` | a pickup fails with the tool's own message; the countdown's cancel hint is wrong | documented: CLI reference, /sessions, /agent-view, read 2026-11-12; `--effort` with `--bg` not stated; not run live |
 | Print-mode resume for the handoff note: `-p --output-format stream-json --verbose --include-partial-messages --tools "" --resume <id>`; one JSON object per line: `system`/`thinking_tokens`, `stream_event` with `content_block_start` (`thinking`, `text`) and `content_block_delta` (`thinking_delta`, `text_delta` with `delta.text`); the final line's `result` (and `is_error`) | `NOTE_ARGS`, the `NOTE_*` spellings, `note_command`, `note_event`, `note_text` | lines that stop parsing: the spinner, the clock and the last phase stay; no result line: the note is not written: one line, then a pickup | documented: CLI reference (`--tools ""` disables all built-in tools, not MCP tools; `--include-partial-messages` requires `--print` and `--output-format stream-json`, its example passes `--verbose`), /sessions ("Access conversations from scripts"), read 2026-11-12. Run live on 2.1.322, 2026-11-12: an Opus turn at medium effort (thinking block, then 37 text deltas, then `result`; recorded as `tests/fixtures/claude-2.1.322/note-stream.jsonl`) and a Haiku turn at low effort (no thinking block) |
 | The limit note before a turn is cut (`[Usage limit reached; a short grace allowance remains …]`) and, after the reset, the queued prompt `I hit my usage limit while you were working, but it has reset now. Please continue from where you left off.` (`promptSource: "queued"`): the tool resumes a stopped session by itself | `RESUMES_AT_RESET` (fairshare reads neither text) | if the tool stopped resuming, a waiting session would sit at its limit until the user runs `! fairshare pickup`; set the constant False to always pick up | observed, not documented: 2.1.322, 2026-11-11 (a background and an interactive session) |

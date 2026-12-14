@@ -1990,8 +1990,10 @@ def _pickup_background(rec: SessionRecord, req: Request) -> int:
     (`_move_to`), which must trust that folder or get its trust by copy (nothing can ask); the
     tool's own output passes through. By the request's kind: a pickup resumes the session under
     its own id (once it does not run: `_stopped`); a handoff starts a new session with the
-    pickup prompt, joined by name and linked in this one's place, as it was told to stop."""
-    fresh = req.kind == HANDOFF
+    pickup prompt, joined by name and linked in this one's place, as it was told to stop. So
+    does a pickup onto another account, once the session is stopped: no background session can
+    continue another account's session (the tool holds it at a dialog only a person answers;
+    observed 2026-12-14, a fork too), while a terminal's pickup can."""
     if not (rec.cwd and os.path.isdir(rec.cwd)):
         _say(f"the session's folder {rec.cwd} is gone; nothing done")
         return 1
@@ -2018,18 +2020,29 @@ def _pickup_background(rec: SessionRecord, req: Request) -> int:
         return 1
     if req.kind == PICKUP and isinstance(req := _stopped(rec, req), int):
         return req
-    _say(f"handing off {rec.id[:8]} to a fresh session on {acct.id}, in the background" if fresh
-         else f"picking up {rec.id} on {acct.id}, in the background")
-    name = req.name if fresh \
+    handed, fresh = req.kind == HANDOFF, req.kind == HANDOFF or acct.id != rec.account
+    if handed:
+        _say(f"handing off {rec.id[:8]} to a fresh session on {acct.id}, in the background")
+    elif fresh:
+        _say(f"{rec.id[:8]} runs on {rec.account}, so in the background it continues on "
+             f"{acct.id} as a fresh session that reads its transcript ({prov.tool} would wait "
+             "for a person to approve the account); to keep its whole context, pick it up from "
+             f"a terminal: fairshare pickup {rec.id}")
+    else:
+        _say(f"picking up {rec.id} on {acct.id}, in the background")
+    name = req.name if handed \
         else (w.name if w else None) or req.name or (None if bare else f"pickup-{rec.id[:8]}")
     extra = [] if bare else prov.model_args(model, effort)
     before = _live_named(acct, name) if name else None
     if fresh:
-        if code := _start_background(acct, name, _pickup_prompt(rec, _now(), handed=True),
+        if code := _start_background(acct, name, _pickup_prompt(rec, _now(), handed=handed),
                                      rec.cwd, extra):
             return code
         if new := _named_session(acct, name, before):
             _copied(rec, new, acct, model, effort, w)
+        if not handed:
+            print(f"continued as session {new} on {acct.id}" if new
+                  else "the new session's id is not known yet")
         return 0
     errors: list[str] = []
     if code := _start_background(acct, None if bare else name, _moved_prompt(rec, acct.id),
@@ -2039,12 +2052,11 @@ def _pickup_background(rec: SessionRecord, req: Request) -> int:
     new = _named_session(acct, name, before)
     if new == rec.id:                       # it went on under its own id
         new = None
-    if new is None and note is None:        # in place (a new id on another account is a move)
+    if new is None and note is None:        # in place
         store.move_session(rec.id, acct.id)
         return 0
-    if note or acct.id == rec.account:
-        _say(f"{prov.tool} did not continue {rec.id[:8]} in place but started a copy under a new "
-             f"id{f' ({note})' if note else ''}")
+    _say(f"{prov.tool} did not continue {rec.id[:8]} in place but started a copy under a new "
+         f"id{f' ({note})' if note else ''}")
     if new is None:
         print("the copy's session id is not known yet")
         return 0
@@ -2901,7 +2913,7 @@ WORKER_GRACE_S = 60.0   # a worker missing from the listing this soon after its 
 def _watch_live(here: str, accounts: list[Account], now: float) -> list[str]:
     """From the running sessions: each worker of `here` that ended (no longer listed, once
     WORKER_GRACE_S has passed since its start), went idle after it was seen busy, or waits for a
-    person's answer (a question or a permission prompt: said once each time it starts waiting,
+    person's answer (a question, a permission prompt or another dialog: said once each time it starts waiting,
     with the command that opens it, even after a turn end its hook stamped, as a prompt comes in
     the middle of a turn), once each, and, when such a wait clears or the worker ends while in
     it, how it ended (`_wait_end_text`); pending joins are retried first. A worker is looked for in the listing of the account its
@@ -2946,8 +2958,8 @@ def _watch_live(here: str, accounts: list[Account], now: float) -> list[str]:
                     said.append(_wait_end_text(w.name, prov, transcript, since))
             elif not seen.get(wait):
                 seen[wait] = now
-                said.append(f"worker {w.name} is waiting for an answer (a question or a "
-                            f"permission prompt) that only a person can give: fairshare run -a "
+                said.append(f"worker {w.name} is waiting for an answer (a question, a "
+                            f"permission prompt or another dialog) that only a person can give: fairshare run -a "
                             f"{acct} attach {w.session[:8]}")
             if stamps:
                 continue

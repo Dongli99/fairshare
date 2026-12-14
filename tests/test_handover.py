@@ -322,15 +322,19 @@ class CommandPickup(Handover):
         self.assertNotIn("may still be running", err)
         self.assertEqual(env["FAIRSHARE_CONTINUES"], f"{os.getpid()}:{SID}")
 
-    def test_background_of_a_session_stopped_by_hand_resumes_in_place(self):
+    def test_background_of_a_session_stopped_by_hand_continues_fresh_on_another_account(self):
         self.record(stranded=None, model="claude-opus-5-5", effort="high")
         code, out, err = self.go("pickup", SID, "--bg")
         self.assertEqual(code, 0, err)
         args = self.bg_args("b")
-        self.assertEqual(args[3:5], ["--resume", SID])
-        self.assertNotIn("--fork-session", args)
+        self.assertEqual(args[:7], ["--bg", "--name", "pickup-0a1b2c3d", "--model",
+                                    "claude-opus-5-5", "--effort", "high"])
+        self.assertNotIn("--resume", args)
+        self.assertTrue(args[-1].startswith(f"{cli.PICKUP_LEAD}{SID}, which was stopped at "),
+                        args[-1])
         self.assertNotIn("may still be running", err)
-        self.assertEqual([(r.id, r.account) for r in store.sessions()], [(SID, "b")])
+        self.assertEqual({r.id: r.account for r in store.sessions()},
+                         {SID: "a", "s-pickup-0a1b2c3d": "b"})
 
     def test_without_its_accounts_list_pickup_refuses(self):
         self.record(stranded=None, model="claude-opus-5-5", effort="high")
@@ -353,16 +357,19 @@ class CommandPickup(Handover):
         self.assertEqual(env["FAIRSHARE_CONTINUES"], f"{os.getpid()}:{SID}")
         self.assertIsNone(store.session(SID).stranded_at)       # cleared at the start
 
-    def test_background_of_a_stranded_session_resumes_in_place(self):
+    def test_background_of_a_stranded_session_continues_fresh_on_another_account(self):
         self.record(model="claude-opus-5-5", effort="high")
         code, out, err = self.go("pickup", SID, "--bg")
         self.assertEqual(code, 0, err)
-        self.assertEqual(self.bg_args("b"), ["--bg", "--name", "pickup-0a1b2c3d", "--resume", SID,
-                                             "--model", "claude-opus-5-5", "--effort", "high",
-                                             MOVED.format(new="b", why=LIMIT)])
+        args = self.bg_args("b")
+        self.assertEqual(args[:7], ["--bg", "--name", "pickup-0a1b2c3d", "--model",
+                                    "claude-opus-5-5", "--effort", "high"])
+        self.assertTrue(args[7].startswith(f"{cli.PICKUP_LEAD}{SID}, which stopped at 07:59 "
+                                           "because account a hit its usage limit."), args[7])
+        self.assertEqual(len(args), 8)
         self.assertEqual(Path((self.log / "cwd-b").read_text().strip()), self.work.resolve())
-        self.assertEqual([(r.id, r.account, r.stranded_at) for r in store.sessions()],
-                         [(SID, "b", None)])
+        self.assertEqual({r.id: (r.account, r.moved_to) for r in store.sessions()},
+                         {SID: ("a", "s-pickup-0a1b2c3d"), "s-pickup-0a1b2c3d": ("b", None)})
 
     def test_a_second_pickup_of_the_same_session_links_the_new_copy_never_the_earlier(self):
         self.record(model="claude-opus-5-5", effort="high")
@@ -395,7 +402,7 @@ class CommandPickup(Handover):
         self.assertEqual(self.bg_args("b"), [])
         code, _, err = self.go("pickup", SID, "--bg", "--model", "sonnet")
         self.assertEqual(code, 0, err)
-        self.assertEqual(self.bg_args("b")[5:9], ["--model", "sonnet", "--effort", "high"])
+        self.assertEqual(self.bg_args("b")[3:7], ["--model", "sonnet", "--effort", "high"])
 
     def test_an_unknown_account_is_refused_before_anything(self):
         self.record()
@@ -408,16 +415,14 @@ class CommandPickup(Handover):
                                 EFFORT_NONE))
         self.record(sid="s-w")
         self.go("pickup", "s-w", "--bg")
-        self.assertEqual(self.bg_args("b")[:6], ["--bg", "--name", "w-1", "--resume", "s-w",
-                                                 "--model"])
-        self.assertEqual(self.bg_args("b")[6:], ["haiku", MOVED.format(new="b", why=LIMIT)])
-        (self.log / "live").unlink()                             # that resume stopped
-        store.move_session("s-w", "a")
+        self.assertEqual(self.bg_args("b")[:5], ["--bg", "--name", "w-1", "--model", "haiku"])
+        (self.log / "live").unlink()                             # that session stopped
+        store.join_worker("w-1", "s-w")                          # as before that pickup
         store.update_session("s-w", lambda old: SessionRecord(
-            **{**vars(old), "stranded_at": NOW - 30, "model": "claude-opus-5-5",
-               "effort": "high"}))
+            **{**vars(old), "moved_to": None, "stranded_at": NOW - 30,
+               "model": "claude-opus-5-5", "effort": "high"}))
         self.go("pickup", "s-w", "--bg")
-        self.assertEqual(self.bg_args("b")[5:9], ["--model", "claude-opus-5-5", "--effort",
+        self.assertEqual(self.bg_args("b")[3:7], ["--model", "claude-opus-5-5", "--effort",
                                                   "high"])
 
 
@@ -567,9 +572,10 @@ class Handoff(Handover):
         self.assertEqual(code, 0, err)
         asked = (self.log / "note-a").read_text().splitlines()
         self.assertEqual(asked[:12], ["-p", "--output-format", "stream-json", "--verbose",
-                                      "--include-partial-messages", "--tools", "", "--resume",
-                                      SID, "--model", "claude-opus-5-5", "--effort"])
-        self.assertEqual(asked[12:], ["high", cli.HANDOFF_NOTE_ASK])
+                                      "--include-partial-messages", "--tools", "",
+                                      "--allow-account-switch", "--resume", SID, "--model",
+                                      "claude-opus-5-5"])
+        self.assertEqual(asked[12:], ["--effort", "high", cli.HANDOFF_NOTE_ASK])
         self.assertEqual(Path((self.log / "note-cwd-a").read_text().strip()), self.work.resolve())
         self.assertTrue(self.note().endswith("\nDone: parser. Next: tests.\n"))
         args, _ = self.started_args()
@@ -741,7 +747,7 @@ class DefaultModel(Handover):
         self.assertEqual(code, 0, err)
         self.assertEqual(self.bg_args("b"), [])
         self.assertNotIn("--model", self.bg_args("c"))
-        self.assertIn("--resume", self.bg_args("c"))
+        self.assertEqual(self.bg_args("c")[:3], ["--bg", "--name", "pickup-0a1b2c3d"])
 
 
 class DefaultModelLookup(unittest.TestCase):

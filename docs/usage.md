@@ -11,7 +11,8 @@ Every command, message and setting. For what fairshare is and how to install it,
 - **Main session**: a session started by `fairshare`. It hears from fairshare only about the
   [handoff stage](#the-two-stages), and decides for itself and its workers.
 - **Worker**: a background Claude Code session a main session starts for big or long work.
-- **Pickup**: the same session continues on another account, with its whole context.
+- **Pickup**: the same session continues on another account, with its whole context (from a
+  terminal; in the background, a fresh session that reads its transcript, see [Pickup](#pickup)).
 - **Handoff**: a fresh session starts from a note the old one wrote.
 - **Switch**: a fresh session starts with nothing carried over but the folder, model and effort.
 - **Checkpoint**: a dated note a session writes about where it stands.
@@ -264,6 +265,10 @@ is the price of keeping its reasoning. For a lean start use a handoff. Each acco
 organization to Claude Code, so a session resumed on another account goes on under a new id
 (fairshare links it to the old one: role, workers, checkpoint note) and Claude Code drops its
 earlier thinking with a notice. Resumed on the same account it keeps its id and loses nothing.
+Only a terminal can do that move: in the background, Claude Code holds a session resumed on
+another account at a dialog that asks a person to approve the account (a fork too), so a
+background pickup onto another account starts a fresh session there instead (see
+[Pickup](#pickup)).
 
 ## Pickup, handoff, switch
 
@@ -273,7 +278,7 @@ and the target rule; the folder trust check still applies):
 
 | command | what starts |
 |---|---|
-| `fairshare pickup` | the same session, resumed on the [target](#the-two-stages), with its whole context |
+| `fairshare pickup` | the same session, resumed on the [target](#the-two-stages), with its whole context (in the background: a fresh session that reads its transcript) |
 | `fairshare handoff ["<note>"]` | a fresh session on the target that first reads a handoff note (what was done, what is next, open decisions, files touched); this session's workers on its account move to the target first |
 | `fairshare` (bare, inside a session) | a fresh session on the best account with nothing carried but the folder, the model and the effort (a switch) |
 
@@ -285,7 +290,8 @@ keep working; when the limit stops this session, Claude Code resumes it at 15:40
 
 **Handoff moves the workers first.** Each worker of the session that Claude Code lists running
 on the session's account is picked up onto the target, as `fairshare pickup <its id>` would (it
-is stopped, then resumed in place, in the background; one line each says what happened). A
+is stopped, then continued in the background by a fresh session under its name that reads its
+checkpoint note and transcript; one line each says what happened). A
 worker that cannot be moved stays: its limit stops it and Claude Code resumes it at the reset.
 Workers on other accounts stay where they are, and become the fresh session's workers.
 
@@ -352,9 +358,14 @@ says `no transcript recorded for <id>`.
 
 ### Pickup
 
-`fairshare pickup` continues **the same session, under its own id**; it never makes a copy. It
-takes `[SESSION] [-a ID] [--bg] [--model M] [--effort E]`; SESSION is the session id or its first
-characters.
+`fairshare pickup` continues **the same session, under its own id**; it never makes a copy,
+except where Claude Code cannot continue it: a background pickup onto another account starts a
+fresh session there, under the session's name, that reads its checkpoint note and transcript, and
+takes its place (as a handoff's does). fairshare says so: `fairshare: 0a1b2c3d runs on a, so in
+the background it continues on b as a fresh session that reads its transcript (Claude Code would
+wait for a person to approve the account); to keep its whole context, pick it up from a terminal:
+fairshare pickup <id>`, then prints `continued as session <new id> on b`. It takes `[SESSION]
+[-a ID] [--bg] [--model M] [--effort E]`; SESSION is the session id or its first characters.
 
 - **From a terminal**, `fairshare pickup <id>` resumes the session in the foreground, in its
   folder, on the target; `--bg` does it in the background (`claude --bg --resume`; the target
@@ -367,8 +378,8 @@ characters.
     background. Stop it and continue it here? [Y/n]`. When it is in the middle of a turn, a line
     says first that the turn is lost (its conversation is kept). Yes stops it (as `fairshare run
     -a <account> stop <id>` would), waits a few seconds until Claude Code no longer lists it,
-    then resumes it in place under its name. A stop that fails, or a session still listed, does
-    nothing. No does nothing.
+    then continues it under its name (in place; with `--bg` onto another account, fresh). A
+    stop that fails, or a session still listed, does nothing. No does nothing.
   - a session open in a terminal is never stopped: `0a1b2c3d is open in a terminal; not picked
     up. Exit it there, then pick it up (it resumes in place)`.
   - with no terminal (an agent, a script), or when Claude Code's list cannot be read, nothing is
@@ -376,9 +387,9 @@ characters.
     (fairshare run -a work stop <id>), then pick it up`.
   - **your own worker**, picked up by its main session (or the session that main session went on
     as, after a handoff or a pickup): stopped without asking, since fairshare started it and its
-    main session manages it, then resumed in place. A worker in the middle of a turn gets one
-    line saying that turn is lost (its conversation is kept); one stopped by its limit loses
-    nothing. A stop that fails, or a worker still listed, does nothing, as above.
+    main session manages it, then continued on the target (fresh, in the background). A worker
+    in the middle of a turn gets one line saying that turn is lost (its conversation is kept);
+    one stopped by its limit loses nothing. A stop that fails, or a worker still listed, does nothing, as above.
   A session stopped by its limit is no exception: left waiting for its reset, it still runs.
   Nothing is stopped when no account can take the session.
 - **On the session's own account (`-a`), a background pickup of a background session passes only
@@ -387,7 +398,7 @@ characters.
   when it is a worker, or when Claude Code lists it with that kind among the account's sessions,
   ended ones included (`agents --json --all`); any other keeps its name, model and effort
   passed as before. For a background one, `--model` or `--effort` there is refused; on another
-  account they apply (the session goes on under a new id there, linked to the old one). If Claude Code still starts a copy for its own reasons (the
+  account they apply to the fresh session. If Claude Code still starts a copy for its own reasons (the
   session runs elsewhere, its saved state cannot be read), fairshare says so, with Claude
   Code's `note:` line, and links the copy; it never claims the session continued in place.
 - **The list.** Bare `fairshare pickup` from a terminal, outside a session,
@@ -440,9 +451,10 @@ run the commands yourself, from inside a session:
   itself then, and `fairshare pickup <id>` to move it now), a worker ended its turn and is
   waiting (`worker fs-watch-stops ended its turn and is waiting: fairshare transcript 5e55105e --tail 1`;
   when it left background tasks running, the line says how many: it wakes again when one ends),
-  a worker waits for an answer only a person can give (a question or a permission prompt, in the
-  middle of a turn: `worker fs-parser is waiting for an answer (a question or a permission
-  prompt) that only a person can give: fairshare run -a b attach 5e55105e`; said once each time
+  a worker waits for an answer only a person can give (a question, a permission prompt or
+  another dialog, in the middle of a turn: `worker fs-parser is waiting for an answer (a
+  question, a permission prompt or another dialog) that only a person can give: fairshare run
+  -a b attach 5e55105e`; said once each time
   it starts waiting; the skill has the main session tell you; when that wait clears, or the
   worker ends in it, watch says once how it ended, read from the worker's transcript: `worker
   fs-parser no longer waits: a person allowed it` (or denied it, or `nobody answered, so it was
@@ -467,8 +479,9 @@ run the commands yourself, from inside a session:
   between sessions go by name); without one, the id alone. A pickup under the same id says
   nothing.
 - A worker stopped by its limit: wait for its reset, or `fairshare pickup <its session id>`
-  from its main session stops it (left waiting for its reset it still runs) and resumes it on
-  the target, in the background, under its own id and name, with its model and effort. To move the main
+  from its main session stops it (left waiting for its reset it still runs) and continues it on
+  the target, in the background, as a fresh session under its name, with its model and effort,
+  that reads its checkpoint note and transcript. To move the main
   session itself: `fairshare pickup` (the same session) or `fairshare handoff "<note>"` (a
   fresh one).
 - A worker that fails on its environment rather than its limit (every lookup of a system
@@ -478,8 +491,8 @@ run the commands yourself, from inside a session:
   pickup on that account. fairshare sees only limits and cannot tell. Recover by hand: stop the
   worker (`fairshare run -a <account> stop <id>`), stop that shared process when no other
   background session of the account needs it (`fairshare run -a <account> daemon stop --any`),
-  then `fairshare pickup <id> --bg` from a shell that works: the stopped worker resumes in place,
-  under a fresh shared process.
+  then `fairshare pickup <id> --bg -a <account>` from a shell that works: the stopped worker
+  resumes in place, under a fresh shared process.
 
 ## The two stages
 

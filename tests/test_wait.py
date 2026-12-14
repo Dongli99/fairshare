@@ -106,8 +106,8 @@ class LauncherWaits(Handover):
         self.out_until(0.2)
         self.record()
         code, out, err = self.go("pickup", SID, "--bg")              # and from the command
-        self.assertEqual(code, 0, err)
-        self.assertEqual(store.session(SID).account, "b")
+        self.assertEqual(code, 0, err)                               # (fresh, on another account)
+        self.assertEqual(store.session(store.session(SID).moved_to).account, "b")
 
 
 WAIT_LINE = ("fairshare: a is out (5h limit) · Claude Code resumes this session at {clock} · "

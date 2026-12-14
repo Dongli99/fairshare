@@ -92,8 +92,11 @@ MODEL_ARGS, EFFORT_ARGS = ("--model",), ("--effort",)
 # `thinking` or `text`) or a `content_block_delta` (`delta.type` `thinking_delta`, or
 # `text_delta` with `delta.text`), among others; last, `{"type": "result", "is_error": ...,
 # "result": <the answer's text>}` (/sessions, "Access conversations from scripts").
+# `--allow-account-switch` (2.1.347, 2026-12-14): without it a headless resume of a session
+# another account started fails at once; with it the turn runs under the same id, on either
+# account (the flag works only with `-p`).
 NOTE_ARGS = ("-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-             "--tools", "")
+             "--tools", "", "--allow-account-switch")
 NOTE_TYPE, NOTE_SUBTYPE, NOTE_EVENT = "type", "subtype", "event"
 NOTE_SYSTEM, NOTE_THINKING_TOKENS, NOTE_STREAM = "system", "thinking_tokens", "stream_event"
 NOTE_BLOCK_START, NOTE_BLOCK = "content_block_start", "content_block"

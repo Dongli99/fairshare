@@ -177,8 +177,8 @@ class ManualPickup(Live):
         self.record()
         code, out, err = self.go("pickup", SID, "--bg")
         self.assertEqual(code, 0, err)
-        self.assertEqual(self.bg_args("b")[:5], ["--bg", "--name", "pickup-0a1b2c3d", "--resume",
-                                                 SID])
+        self.assertEqual(self.bg_args("b")[:3], ["--bg", "--name", "pickup-0a1b2c3d"])
+        self.assertNotIn("--resume", self.bg_args("b"))             # another account: fresh
         self.assertEqual(self.bg_args("a"), [])
 
     def test_with_a_spent_a_launcher_resumes_on_b(self):
