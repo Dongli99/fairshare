@@ -214,15 +214,36 @@ def _local_survey(accounts: list[Account], t: Tuning, now: float) -> Survey:
     return Survey(_ranking(planned, snaps, now, t), [], [], {}, [], snaps, t, now)
 
 
-def _targets(s: Survey, current: str, model: str | None,
+def _targets(s: Survey, current: str | None, model: str | None,
              folder: str | Path | None = None) -> list[Account]:
-    """Where a session on `current` may move (a handoff, a pickup: decision 36), best first: the
+    """Where a session on `current` may move (a pickup, the hook: decision 36), best first: the
     accounts of the start ranking that can take work with `model` (`_having_model`), less
-    `current` and the login it shares, that pass `policy.can_take`. The first is the target."""
-    here = _verdict(s, current)
+    `current` and the login it shares, that pass `policy.can_take`. The first is the target.
+    `current` None leaves no account out: a handoff starts a fresh session, so its own account
+    is judged like any other (decision 40)."""
+    here = _verdict(s, current) if current else None
     rep = here.account.id if here else current
     return [v.account for v in _having_model(s, model, folder)
             if v.account.id != rep and can_take(v.account, s.snaps.get(v.account.id), s.now)]
+
+
+def _why_none(s: Survey, model: str | None, folder: str | Path | None) -> str:
+    """Why no account can take a session's work, one clause per account, for a handoff that
+    found none: its verdict's reason when it cannot work, its spent `model` week, too little
+    room until its reset (`policy.can_take`), left out, or the login it shares."""
+    having = {v.account.id for v in _having_model(s, model, folder)}
+    why = []
+    for v in s.verdicts:
+        a = v.account.id
+        if not v.eligible:
+            why.append(f"{a}: {v.reason}, {_usable(v, s.now)}")
+        elif a not in having:
+            why.append(f"{a}: no {model or 'default model'} left this week")
+        else:
+            why.append(f"{a}: too little room until its reset ({v.reason})")
+    why += [f"{a.id}: {w}" for a, w in s.out]
+    why += [f"{a.id}: same login as {rep}" for a, rep in s.twins]
+    return "; ".join(why)
 
 
 def _stage(acct: Account, snap: Snapshot | None, now: float) -> str:
@@ -2186,9 +2207,10 @@ def _move_workers(rec: SessionRecord, target: str) -> None:
 
 def cmd_handoff(a) -> int:
     """Hand the current session over to a fresh session that reads its checkpoint first, on the
-    target (decision 36: `-a`, else the first account of the start ranking, not this one, that
-    can take the work); with none, say what to do instead and change nothing. This session's
-    workers on its account move to the target first (`_move_workers`). With NOTE: the note is
+    target (decisions 36 and 40: `-a`, else the first account of the start ranking that can take
+    the work, this session's own included); with none, say what to do instead and why for each
+    account, and change nothing. On another account, this session's workers on its own move to
+    the target first (`_move_workers`). With NOTE: the note is
     appended, then the launcher stops this session and starts the fresh one (without a launcher,
     in the background). Without NOTE (the user's `!`): the launcher stops this session, has it
     write the note in one headless turn, then starts the fresh one."""
@@ -2212,14 +2234,17 @@ def cmd_handoff(a) -> int:
     req = Request(rec.id, True, prov.session_pid(), HANDOFF if a.note else HANDOFF_NOTE,
                   a.model, a.effort, a.account, _handoff_name(rec))
     if not req.account:
-        s = _survey()
-        if not (found := _targets(s, rec.account, _carry(rec, req)[0], rec.cwd)):
+        s, model = _survey(), _carry(rec, req)[0]
+        if not (found := _targets(s, None, model, rec.cwd)):
             acct = next((x for x in _load()[0] if x.id == rec.account and x.plan), None)
             _say(_keep_working(acct, room(acct, s.snaps.get(acct.id), s.now)[1], s.now) if acct
                  else "no account can take the work now; nothing done")
+            if why := _why_none(s, model, rec.cwd):
+                _say(f"why: {why}")
             return 1
         req = replace(req, account=found[0].id)
-    _move_workers(rec, req.account)
+    if req.account != rec.account:
+        _move_workers(rec, req.account)
     if a.note:
         print(_write_checkpoint(rec.id, a.note))
         if launcher is None:

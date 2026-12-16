@@ -427,11 +427,43 @@ class HandoffMovesWorkers(Running):
         self.assertEqual(err, (
             "fairshare: no account can take the work now: write your checkpoint now (fairshare "
             'checkpoint "<what is done, what is next>"), then keep working; when the limit stops '
-            "this session, Claude Code resumes it at 11:00\n"))
+            "this session, Claude Code resumes it at 11:00\n"
+            "fairshare: why: b: five_hour 100% used, resets in 2.0h, usable at 10:00; c: "
+            "five_hour 100% used, resets in 2.0h, usable at 10:00; a: five_hour 100% used, "
+            "resets in 3.0h, usable at 11:00\n"))
         self.assertIsNone(launcher.poll())
         self.assertIsNone(store.take_request(launcher.pid))
         self.assertEqual(self.stops(), [])
         self.assertFalse(store.checkpoint_path(SID).exists())
+
+    def test_its_own_account_is_the_target_when_it_can_take_the_work(self):
+        """Decision 40: a handoff starts a fresh session, so its own account is judged like any
+        other; there, no worker moves."""
+        for x in "bc":
+            self.snap(x, five=(97, 13), seven=(30, 90))
+        self.snap("a", five=(65, 0.5), seven=(30, 90))           # resets in 30 minutes
+        launcher = self.started()
+        code, out, err = self.inside("handoff", "Done A.", launcher=launcher)
+        self.assertEqual(code, 0, err)
+        self.assertEqual((self.stops(), self.bg_args("a")), ([], []))
+        self.assertEqual(launcher.wait(timeout=WAIT), -signal.SIGUSR1)
+        self.assertEqual(store.take_request(launcher.pid).account, "a")
+        self.assertTrue(out.endswith("start a fresh one on a that reads the note first\n"), out)
+
+    def test_a_better_account_still_goes_before_its_own(self):
+        self.snap("a", five=(65, 0.5), seven=(30, 90))
+        code, _, err = self.inside("handoff", "Done A.", launcher=(launcher := self.started()))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(launcher.wait(timeout=WAIT), -signal.SIGUSR1)
+        self.assertEqual(store.take_request(launcher.pid).account, "b")
+
+    def test_the_refusal_names_a_spent_model_week(self):
+        self.snap("c", five=(100, 2), seven=(30, 90))
+        self.record(stranded=None, model="claude-opus-5-5")
+        self.opus_spent("b")
+        code, _, err = self.inside("handoff", "Done A.", launcher=self.started())
+        self.assertEqual(code, 1)
+        self.assertIn("why: b: no claude-opus-5-5 left this week; ", err)
 
     def test_the_target_skips_an_account_that_cannot_take_the_work(self):
         self.snap("b", five=(80, 2), seven=(30, 90))             # 20 points for 2 hours: no

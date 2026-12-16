@@ -283,15 +283,20 @@ and the target rule; the folder trust check still applies):
 | `fairshare` (bare, inside a session) | a fresh session on the best account with nothing carried but the folder, the model and the effort (a switch) |
 
 `pickup` and `handoff` go to the target: the first account of the start ranking, other than the
-session's own, that can take the work (see [The two stages](#the-two-stages)). With none, they
-change nothing: pickup says `no account can take the work now; ... nothing done`, and handoff
-says what to do instead, in the words of the handoff stage line (write your checkpoint now, then
-keep working; when the limit stops this session, Claude Code resumes it at 15:40).
+session's own, that can take the work (see [The two stages](#the-two-stages)). A handoff starts a
+fresh session, so for it the session's own account counts too: with room there and none
+elsewhere, it hands off on the same account. With none, they change nothing: pickup says `no
+account can take the work now; ... nothing done`, and handoff says what to do instead, in the
+words of the handoff stage line (write your checkpoint now, then keep working; when the limit
+stops this session, Claude Code resumes it at 15:40), then one line on why for each account
+(`fairshare: why: b: five_hour 97% used, resets in 13.0h, usable at 08:00; c: same login as
+a`).
 
 **Handoff moves the workers first.** Each worker of the session that Claude Code lists running
-on the session's account is picked up onto the target, as `fairshare pickup <its id>` would (it
-is stopped, then continued in the background by a fresh session under its name that reads its
-checkpoint note and transcript; one line each says what happened). A
+on the session's account is picked up onto the target, when that is another account, as
+`fairshare pickup <its id>` would (it is stopped, then continued in the background by a fresh
+session under its name that reads its checkpoint note and transcript; one line each says what
+happened). A
 worker that cannot be moved stays: its limit stops it and Claude Code resumes it at the reset.
 Workers on other accounts stay where they are, and become the fresh session's workers.
 
@@ -514,7 +519,8 @@ another account is not in it; alone, or when every account is in it, the account
 before.
 
 **The target.** A handoff, and a pickup, go to the first account of the start ranking, other
-than the session's own (and the login it shares), that has the session's model left and can
+than the session's own (and the login it shares; a handoff counts its own too), that has the
+session's model left and can
 take the work: some room, enough to last until its own binding window resets, and, once that
 has reset, room to spare so the session does not reach the handoff stage again at once. In
 points of a Pro 5-hour window, the room it needs is 30 when its reset is an hour or more away,

@@ -1317,7 +1317,8 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     nothing; and its end. A worker never hears about usage (its main session manages it); a
     checkpoint request its main session sends still reaches it. **The target**
     (`cli._targets`, one rule for `handoff`, `pickup`, the hook and the bar): the first account
-    of the start ranking that is not the session's own (nor the login it shares), has the
+    of the start ranking that is not the session's own (nor the login it shares; for `handoff`
+    its own counts too since decision 40), has the
     session's model and passes `policy.can_take` (room to last until its binding window lifts:
     30 with an hour or more to go, 20 with 45 minutes, 10 with 30, a line between, capped at 30;
     and 30 once it has lifted, so the session is not in the handoff stage again at once). The
@@ -1375,6 +1376,16 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     (`NOTE_ARGS`) gains `--allow-account-switch`, so a handoff with no note works on a session
     another account started. No flag or setting was added: the command does what it can and
     says what it did.
+40. **A handoff judges its own account like any other** (2026-12-16; amends decision 36). A
+    handoff starts a fresh session that reads a note, so it is not only a move: it is also how
+    a session gets a lean start. Leaving its own account out refused it while that account had
+    room and every other was near its limit (a user saw three refusals in one day). Now
+    `handoff` takes the first account of the start ranking that passes the same checks,
+    its own included; `pickup`, the hook and the bar still leave it out, since resuming a
+    session on its own account moves nothing (an account in its handoff stage fails
+    `policy.can_take` anyway). On its own account no worker moves. With no target it says,
+    after the stage line's words, why for each account (`_why_none`): its verdict's reason, a
+    spent model week, too little room until its reset, left out, or the login it shares.
 
 ## Known limits
 
