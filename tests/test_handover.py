@@ -629,24 +629,45 @@ class Handoff(Handover):
 
 
 class Switch(Handover):
-    """D5: bare `fairshare` inside a session."""
+    """D5: `fairshare switch` inside a session."""
 
     def test_without_a_launcher_it_refuses_and_never_nests(self):
         self.record()
-        code, _, err = self.inside()
+        code, _, err = self.inside("switch")
         self.assertEqual(code, 1)
         self.assertIn("/exit, then fairshare", err)
+        self.launched.assert_not_called()
+
+    def test_outside_a_session_it_refuses(self):
+        code, _, err = self.go("switch")
+        self.assertEqual(code, 2)
+        self.assertIn("not inside a session", err)
         self.launched.assert_not_called()
 
     def test_under_a_launcher_it_asks_with_the_flags(self):
         self.record()
         launcher = self.started()
-        code, out, _ = self.inside("--model", "sonnet", "-a", "c", launcher=launcher)
+        code, out, _ = self.inside("switch", "--model", "sonnet", "-a", "c", launcher=launcher)
         self.assertEqual(code, 0)
         self.assertEqual(launcher.wait(timeout=WAIT), -signal.SIGUSR1)
         self.assertEqual(store.take_request(launcher.pid),
                          Request(SID, True, 4321, "switch", "sonnet", None, "c"))
-        self.assertEqual(self.inside("--bogus", launcher=self.started())[0], 2)  # did you mean
+
+    def test_bare_or_flags_alone_never_stop_the_session(self):
+        """An agent that ran bare `fairshare` to see the status ended its own session
+        (2026-12-21): ending one takes its verb."""
+        self.record()
+        launcher = self.started()
+        code, out, err = self.inside(launcher=launcher)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out, self.inside("status", launcher=launcher)[1])
+        self.assertIn("`fairshare switch`", err)
+        code, _, err = self.inside("-a", "c", launcher=launcher)
+        self.assertEqual(code, 2)
+        self.assertIn("did you mean: fairshare switch -a c", err)
+        self.assertIsNone(launcher.poll())
+        self.assertIsNone(store.take_request(launcher.pid))
+        self.launched.assert_not_called()
 
     def test_the_launcher_starts_fresh_with_model_and_effort_and_the_resume_line(self):
         self.record(model="claude-opus-5-5", effort="high", stranded=None)

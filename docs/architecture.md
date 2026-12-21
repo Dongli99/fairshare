@@ -778,7 +778,7 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     |---|---|
     | `pickup` (manual, and the launcher's automatic one) | the same session, resumed on the best account: under its own id on the same account, as a linked copy under a new id on another |
     | `handoff` | fresh: a new id, the pickup prompt, which reads the checkpoint note first |
-    | switch (bare `fairshare` inside a session) | fresh, no prompt |
+    | `switch` (until decision 43, bare `fairshare` inside a session) | fresh, no prompt |
 
     - **The latest model and effort.** Every capture overwrites `model` (id), `model_name`
       and `effort` on the session record from the statusLine payload (`model.id`,
@@ -847,7 +847,7 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
       `c`, or no account that can work: one line why, then a pickup (the resume) instead: the
       user is never left without a session. Without a launcher, no NOTE is refused (ask the
       agent: `/fairshare handoff`).
-    - **Switch works only under a launcher.** Bare `fairshare` (or only the flags above) inside
+    - **Switch works only under a launcher.** `fairshare switch` (decision 43) inside
       a session asks its launcher to stop it and start a fresh session on the best account in
       the same folder: the launch pause applies; before the start one line says how to resume
       the old one (`fairshare run -a <acct> -- --resume <id>`). Without a launcher it refuses
@@ -1461,6 +1461,20 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     Not checked live: what `/usage` shows right after a full reset; whether Claude Code resumes a
     session its weekly limit stopped once a full reset refills it, rather than at the weekly
     reset.
+43. **Ending a session takes its verb; a planned week is worked to 100%** (2026-12-21; amends
+    decisions 23 and 42). Two faults met in one session.
+    - A fresh session, just handed its note, ran bare `fairshare` to see the status: decision
+      23's switch, so its launcher stopped it and started an empty one. An agent guesses that a
+      bare command only shows something, and one that ends the session must not be reachable by
+      a guess. The switch is now `fairshare switch` (same flags, same request); inside a session
+      bare `fairshare` is `status`, plus one line naming the switch, and flags alone are no
+      command. Outside a session nothing changes. The skill names `status`, which it did not.
+    - The user was working an account to its weekly limit, to use its planned full reset there.
+      At 98% (`long_exhausted_pct`) `evaluate` called the week spent, so the next worker and the
+      next handoff went to the other account, and the limit was never reached. That margin keeps
+      new work off an account about to stop; under a plan the stop is the point. So with a refill
+      the week is spent at 100%. Weeks shown at 98 and 99% took work for hours in the usage logs,
+      and limits stopped sessions at a shown 100%.
 
 ## Known limits
 

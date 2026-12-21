@@ -130,13 +130,15 @@ out too).
 launches go to it while it can take work, and to the best account when it cannot. It ends on its
 own; `fairshare prefer --off` ends it now, `fairshare prefer` shows it.
 
-**A full reset.** claude.ai may grant an account a full reset (about one a month, with a use-by
+<a id="full-reset"></a>**A full reset.** claude.ai may grant an account a full reset (about one a month, with a use-by
 date): using it refills the 5-hour and the weekly limit now and keeps the weekly reset day.
 fairshare cannot see held resets, so you say which account will use one this week:
 `fairshare full-reset ID`. Until the reset is seen used (its usage falls, or a reset time moves)
 or the week resets, that account's week counts 100% more room everywhere fairshare weighs room:
 the ranking, its handoff stage and whether it can take a moved session. So it is used first and
-worked on to its limit. A spent week still takes no new session until the refill shows.
+worked on to its limit: sessions, workers and handoffs go to it until its week shows 100%, not
+the 98% (`long_exhausted_pct`) at which a week is otherwise spent. At 100% it takes no new session
+until the refill shows.
 `fairshare full-reset` shows the plans, `fairshare full-reset ID --cancel` drops one (`--cancel`
 alone drops them all); planning again replaces it. An account whose current week fairshare has
 not seen yet cannot be planned (`fairshare status` asks for its usage). `status` says the plan
@@ -296,7 +298,7 @@ and the target rule; the folder trust check still applies):
 |---|---|
 | `fairshare pickup` | the same session, resumed on the [target](#the-two-stages), with its whole context (in the background: a fresh session that reads its transcript) |
 | `fairshare handoff ["<note>"]` | a fresh session on the target that first reads a handoff note (what was done, what is next, open decisions, files touched); this session's workers on its account move to the target first |
-| `fairshare` (bare, inside a session) | a fresh session on the best account with nothing carried but the folder, the model and the effort (a switch) |
+| `fairshare switch` | a fresh session on the best account with nothing carried but the folder, the model and the effort |
 
 `pickup` and `handoff` go to the target: the first account of the start ranking, other than the
 session's own, that can take the work (see [The two stages](#the-two-stages)). A handoff starts a
@@ -379,8 +381,9 @@ agent: `/fairshare handoff`).
 
 **A switch** prints how to resume the old session (`fairshare run -a work -- --resume <id>`),
 then starts the fresh one. It works only in a session started by
-`fairshare`: anywhere else it says to `/exit` and run `fairshare`. Bare `fairshare` never starts
-a session inside another.
+`fairshare`: in any other it says to `/exit` and run `fairshare`. Bare `fairshare` inside a
+session is `fairshare status`: it never starts a session inside another, nor ends the one it runs
+in (up to 0.5.1 it was the switch).
 
 **The model must be available.** An account whose own week for that model is spent is skipped.
 When no account that can work has it, a terminal asks whether to start on the top account with
@@ -798,7 +801,7 @@ and `leave` edit it as text, keeping your comments, with a backup each time. Key
   it automatically when the reset is more than N minutes away, `0` = always), `refresh_minutes`
   (default 5, at least 1), and the ranking's thresholds `short_hot_pct` (85: a short window this
   full is "nearly full"), `long_exhausted_pct` (98: a week or a short window this full is spent
-  and cannot take work until it resets) and `grace_hours` (1: a nearly full, not spent, short
+  and cannot take work until it resets; a week with a planned [full reset](#full-reset): 100) and `grace_hours` (1: a nearly full, not spent, short
   window resetting this soon still takes work, when no other account can; not when its account
   is in the [handoff stage](#the-two-stages) and another account is not). Every number must be finite; `nan` and `inf` are a config error.
   `launch_pause` and `warning_move` are no longer used: an old file that sets them still loads

@@ -35,7 +35,9 @@ def _dur(hours: float, digits: int = 0) -> str:
 
 def evaluate(acct: Account, snap: Snapshot | None, now: float, t: Tuning) -> Verdict:
     """`acct.refill`: percent of the long window the user will refill before it resets (a planned
-    full reset), counted as room left; a spent window stays spent until the refill shows."""
+    full reset), counted as room left. The week is then worked to its limit (100%, not
+    `long_exhausted_pct`), where the user lifts it; at the limit it is spent until the refill
+    shows."""
     p = acct.plan
     wins = snap.windows if snap else {}
     short, long_ = wins.get(p.short_name), wins.get(p.long_name)
@@ -53,7 +55,7 @@ def evaluate(acct: Account, snap: Snapshot | None, now: float, t: Tuning) -> Ver
 
     # A spent window is a fact, not a preference: nothing usable until it resets. The line is
     # the week's for both: a short window that full takes no work, however soon it resets.
-    exhausted = long_used >= t.long_exhausted_pct
+    exhausted = long_used >= (100.0 if acct.refill else t.long_exhausted_pct)
     spent = short_used >= t.long_exhausted_pct
     # Nearly full, not spent and not about to reset: only the unused part of that window is usable.
     hot = not spent and short_used >= t.short_hot_pct and (short_in or 0) >= t.grace_hours
@@ -180,7 +182,7 @@ def can_take(acct: Account, snap: Snapshot | None, now: float) -> bool:
 
 def reset_due(acct: Account, snap: Snapshot | None, now: float, t: Tuning = Tuning()) -> bool:
     """Whether a planned full reset (`acct.refill`) is the next thing to use: the week by itself,
-    without the refill, is spent (`long_exhausted_pct`) or has HANDOFF_ROOM or less left. The
+    with no plan, would be spent (`long_exhausted_pct`) or has HANDOFF_ROOM or less left. The
     refill is worth most on a spent week, so the account works on to the limit and the user then
     uses the reset (decision 42)."""
     p = acct.plan

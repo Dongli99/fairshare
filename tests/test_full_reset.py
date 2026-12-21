@@ -124,6 +124,18 @@ class Policy(unittest.TestCase):
         self.assertEqual([v.account.id for v in policy.rank([self.acct(100), other], snaps, NOW)],
                          ["a", "b"])
 
+    def test_a_planned_week_is_worked_to_its_limit_not_to_the_spent_line(self):
+        """At 98% every start, worker and handoff left the account whose limit the user was
+        about to lift, so it never got there (2026-12-21)."""
+        other = replace(self.acct(), id="b")
+        for week in (98, 99):
+            snaps = {"a": self.snap(week), "b": self.snap(50)}
+            for refill, best in ((100, "a"), (0, "b")):
+                with self.subTest(week=week, refill=refill):
+                    top = policy.rank([self.acct(refill), other], snaps, NOW)[0]
+                    self.assertEqual((top.account.id, top.eligible), (best, True))
+            self.assertFalse(policy.evaluate(self.acct(), self.snap(week), NOW, Tuning()).eligible)
+
     def test_a_spent_week_stays_spent_until_the_refill_shows(self):
         v = policy.evaluate(self.acct(100), self.snap(100), NOW, Tuning())
         self.assertFalse(v.eligible)

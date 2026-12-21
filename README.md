@@ -82,8 +82,8 @@ transcripts, memory, settings, CLAUDE.md and skills. Before you run it, know tha
   `! fairshare pickup` moves the session there now. `resume_wait_minutes` makes that move
   automatic. A session is never resumed on an account that is out.
 - Inside a session, `! fairshare pickup` moves it now, `! fairshare handoff` starts a fresh
-  session from a written note, and `! fairshare` starts a fresh session with nothing carried
-  over (a *switch*).
+  session from a written note, and `! fairshare switch` starts a fresh session with nothing
+  carried over. Bare `fairshare` there only shows the status.
 - From a terminal, `fairshare pickup` lists your recent sessions and continues the one you pick,
   the same session under its own id.
 - A *worker* is a background session the main session starts for big work; the main session

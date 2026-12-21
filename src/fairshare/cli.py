@@ -1,5 +1,5 @@
 """fairshare CLI: status | capture | run (the default) | prefer | full-reset | pickup | handoff |
-transcript | trust | worker | checkpoint | watch | setup | join | leave | aliases | uninstall |
+switch | transcript | trust | worker | checkpoint | watch | setup | join | leave | aliases | uninstall |
 doctor."""
 from __future__ import annotations
 
@@ -2614,16 +2614,15 @@ def _note_wait(proc: subprocess.Popen, prov, where: str, status: _Status,
         status.clear()
 
 
-# --- Switch: bare `fairshare` inside a session started by the launcher (decision 23).
-
-SWITCH_FLAGS = ("--model", "--effort", "-a", "--account")
-
+# --- Switch: inside a session started by the launcher (decisions 23 and 43).
 
 def cmd_switch(a) -> int:
     """Inside a session: ask its launcher to stop it and start a fresh session on the best
     account (or `-a`) in the same folder, keeping its model and effort. Never a nested launch."""
     prov = _provider()
-    here = prov.current_session()
+    if (here := prov.current_session()) is None:
+        _say("not inside a session: switch is for the session it runs in; to start one: fairshare")
+        return 2
     if (launcher := _launcher()) is None:
         _say("this session was not started by fairshare's launcher, so it cannot switch from "
              "inside; /exit, then fairshare")
@@ -4390,7 +4389,8 @@ def main(argv: list[str] | None = None) -> int:
     cp.add_argument("account", nargs="?", help=argparse.SUPPRESS)   # the form before the hub
     cp.add_argument("--then", help="the user's own command for this hook, run after recording")
     cp.set_defaults(f=cmd_capture)
-    sub.add_parser("run", help="start a session on the best account (also: no command at all); "
+    sub.add_parser("run", help="start a session on the best account (also: no command at all, "
+                   "outside a session; inside one that is `status`); "
                    "`run [-a ID] [--] ARGS...` passes ARGS to the provider unchanged")
     pp = sub.add_parser("prefer", help="prefer one account for a while (default: the rest of "
                         "today); with no id, show the current preference")
@@ -4437,6 +4437,11 @@ def main(argv: list[str] | None = None) -> int:
                     "decisions, files touched")
     _carry_flags(hq)
     hq.set_defaults(f=cmd_handoff)
+    sw = sub.add_parser("switch", help="inside a session: stop it and start a fresh one on the "
+                        "best account, with nothing carried over but the folder, the model and "
+                        "the effort")
+    _carry_flags(sw)
+    sw.set_defaults(f=cmd_switch)
     tp = sub.add_parser("transcript", help="show what a recorded session said, as text")
     tp.add_argument("session", metavar="SESSION", help="a session id or its start")
     tp.add_argument("--tail", type=_positive, default=40, metavar="N",
@@ -4489,17 +4494,17 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not argv and not store.config_path().exists():
         return _offer_setup()
-    if (not argv or argv[0] in SWITCH_FLAGS) and _provider().current_session():
-        sw = argparse.ArgumentParser(prog="fairshare", description="inside a session: stop it and "
-                                     "start a fresh one on the best account (a switch)")
-        _carry_flags(sw)
-        return cmd_switch(sw.parse_args(argv))
+    if not argv and _provider().current_session():       # never a start, nor the session's end
+        _say("inside a session, this is `fairshare status`; `fairshare switch` ends the session "
+             "for a fresh one")
+        argv = ["status"]
     if not argv or argv[0] == "run":
         return cmd_run(_run_args(p, argv[1:]))
     if argv[0] not in sub.choices and argv[0] in _provider().subcommands:
         return cmd_run(_run_args(p, argv))               # refused: it names no account
     if argv[0] not in sub.choices and argv[0] not in ("-h", "--help"):
-        _say(f"'{argv[0]}' is not a command; did you mean: fairshare run {shlex.join(argv)}")
+        verb = "switch" if argv[0][:1] == "-" and _provider().current_session() else "run"
+        _say(f"'{argv[0]}' is not a command; did you mean: fairshare {verb} {shlex.join(argv)}")
         return 2
     a = p.parse_args(argv)
     if a.cmd == "worker" and not a.remove and (missing := [

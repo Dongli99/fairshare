@@ -2,7 +2,6 @@
 name: fairshare
 description: Use in a session started by fairshare (which spreads work across several accounts) to start background workers for big or long work, keep `fairshare watch` running while they live, write and request checkpoints, act on a line about the handoff stage, and run `/fairshare` commands.
 ---
-
 # Working under fairshare
 fairshare picks the account each session starts on. A main session (you, unless told you are a
 worker) hears from it only about the handoff stage. A worker hears only its main session.
@@ -35,6 +34,7 @@ worker) hears from it only about the handoff stage. A worker hears only its main
 - A worker's account: run the `fairshare pickup` it names. "Over": nothing to do; keep working.
 
 ## `/fairshare` and `! fairshare`
-Same verbs and arguments. `! fairshare ...` (the user's) runs at once, costs no turn, works when
-the account is out. `/fairshare <args>` comes to you: run `fairshare <args>` as given, except
-`handoff` with no note: write the note yourself, then `fairshare handoff "<note>" <same flags>`.
+`fairshare status` shows the accounts, usage and sessions. `fairshare switch` ends this session for
+an empty one: only when the user asks. `! fairshare ...` (the user's) runs at once, with no turn.
+`/fairshare <args>` comes to you: run `fairshare <args>` as given, except `handoff` with no note:
+write the note yourself, then `fairshare handoff "<note>" <same flags>`.

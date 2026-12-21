@@ -22,7 +22,7 @@ class Shipped(Base):
         for words in ("fairshare worker", "fairshare watch", "fairshare checkpoint",
                       "--request", "fairshare trust", "fairshare pickup <its session", "--remove",
                       "stop <its session id>", "only your own", "subagent", "handoff stage",
-                      "fairshare handoff"):
+                      "fairshare handoff", "fairshare status", "fairshare switch"):
             self.assertIn(words, text)
         self.assertLessEqual(len(lines), 40)
         for gone in ("fork", "$", "dollar", "score", "full reset", "warn"):
