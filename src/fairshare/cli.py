@@ -445,7 +445,7 @@ def _plan_note(acct: Account, s: Survey) -> list[str]:
         return []
     prov = providers.REGISTRY.get(acct.provider)
     if reset_due(acct, s.snaps.get(acct.id), s.now, s.tuning) and prov and prov.full_reset:
-        return [f"full reset planned and due: the week is spent or nearly; use it now "
+        return [f"full reset planned and due: work on to the limit, then use it "
                 f"({prov.full_reset}); `fairshare full-reset {acct.id} --cancel` drops it"]
     return [f"full reset planned: +{acct.refill:.0f}% until it is used or the week resets "
             f"({_clock(week, s.now)}); `fairshare full-reset {acct.id} --cancel` drops it"]

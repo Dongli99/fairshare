@@ -90,7 +90,7 @@ class Command(Fleet):
         self.go("full-reset", "b")
         self.snap("b", five=(10, 3), seven=(99, 50))
         out = self.go("status")[1]
-        self.assertIn("full reset planned and due: the week is spent or nearly; use it now "
+        self.assertIn("full reset planned and due: work on to the limit, then use it "
                       "(`/limit-reset` in a session on that account, or claude.ai's usage page); "
                       "`fairshare full-reset b --cancel` drops it", out)
 
@@ -110,7 +110,23 @@ class Policy(unittest.TestCase):
     def test_a_nearly_spent_week_is_no_handoff_stage_with_a_plan(self):
         self.assertTrue(policy.handoff_due(self.acct(), self.snap(99), NOW))
         self.assertFalse(policy.handoff_due(self.acct(100), self.snap(99), NOW))
-        self.assertTrue(policy.handoff_due(self.acct(100), self.snap(99, five=95), NOW))  # 5h binds
+
+    def test_the_short_limit_is_worked_to_when_little_of_the_week_is_left_behind_it(self):
+        """The reset refills both windows: near the week's end the user lifts whichever limit
+        comes first, so neither moves the session. With much of the week left, it would waste
+        the reset, and the short window hands off as without a plan."""
+        other = replace(self.acct(), id="b")
+        for week, five, stays in ((99, 95, True), (97, 90, True), (97, 99, True),
+                                  (94, 95, False), (20, 95, False)):
+            with self.subTest(week=week, five=five):
+                snap = self.snap(week, five=five)
+                self.assertTrue(policy.handoff_due(self.acct(), snap, NOW))
+                self.assertEqual(policy.handoff_due(self.acct(100), snap, NOW), not stays)
+                top = policy.rank([self.acct(100), other], {"a": snap, "b": self.snap(50)}, NOW)[0]
+                self.assertEqual(top.account.id, "a" if stays else "b")
+        full = policy.evaluate(self.acct(100), self.snap(99, five=100), NOW, Tuning())
+        self.assertFalse(full.eligible)                              # at the limit it is spent
+        self.assertEqual(full.usable_in, 3)
 
     def test_the_refill_counts_as_room_for_a_target(self):
         self.assertFalse(policy.can_take(self.acct(), self.snap(97), NOW))       # 23 points
@@ -146,6 +162,8 @@ class Policy(unittest.TestCase):
         self.assertTrue(policy.reset_due(self.acct(100), self.snap(98), NOW))    # spent
         self.assertFalse(policy.reset_due(self.acct(), self.snap(99), NOW))      # no plan
         self.assertFalse(policy.reset_due(self.acct(100), self.snap(99), WEEK))  # week over
+        self.assertTrue(policy.reset_due(self.acct(100), self.snap(97, five=100), NOW))
+        self.assertFalse(policy.reset_due(self.acct(100), self.snap(50, five=100), NOW))
 
 
 class Detection(unittest.TestCase):
@@ -356,9 +374,10 @@ class Stage(Work):
         self.addCleanup(p.stop)
 
     def test_a_planned_week_near_its_limit_is_no_handoff_stage(self):
-        self.stage(five=(10, 3), seven=(99, 50))
-        store.plan_full_reset("a", NOW + 50 * H)
-        self.assertIsNone(self.said())
+        for five in (10, 95):                                    # nor does its 5h limit then
+            self.stage(five=(five, 3), seven=(99, 50))
+            store.plan_full_reset("a", NOW + 50 * H)
+            self.assertIsNone(self.said())
 
     def test_without_a_plan_the_same_week_hands_off(self):
         self.stage(five=(10, 3), seven=(99, 50))

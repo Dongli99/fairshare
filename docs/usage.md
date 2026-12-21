@@ -138,12 +138,17 @@ or the week resets, that account's week counts 100% more room everywhere fairsha
 the ranking, its handoff stage and whether it can take a moved session. So it is used first and
 worked on to its limit: sessions, workers and handoffs go to it until its week shows 100%, not
 the 98% (`long_exhausted_pct`) at which a week is otherwise spent. At 100% it takes no new session
-until the refill shows.
+until the refill shows. The same holds for its 5-hour limit once too little of the week would be
+left behind it for a session to come back to (about 4% on Pro): the reset lifts that limit too.
+With more of the week left, the 5-hour window hands off as usual, since a reset used there would
+waste the week. You need not tell each session: every session, worker and start reads the plan,
+and an agent you tell about a reset plans it (the skill says how).
 `fairshare full-reset` shows the plans, `fairshare full-reset ID --cancel` drops one (`--cancel`
 alone drops them all); planning again replaces it. An account whose current week fairshare has
 not seen yet cannot be planned (`fairshare status` asks for its usage). `status` says the plan
 under the account's row, and the status bar marks the week `7d 20% +reset`; once the week by
-itself is spent or nearly (`7d 99% (Sun 10:00) use reset`), both say to use it now: `/limit-reset`
+itself is spent or nearly, or such a 5-hour limit is reached (`7d 99% (Sun 10:00) use reset`),
+both say so: work on to the limit, then use it with `/limit-reset`
 in a session on that account, or claude.ai's usage page. A `fairshare` that waits for an account
 (a handoff, or `[w]ait` at a start) notices within `refresh_minutes` or so that a planned reset
 was used, and goes on; without a plan it sleeps until the first regular reset.

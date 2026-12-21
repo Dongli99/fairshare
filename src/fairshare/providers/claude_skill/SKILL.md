@@ -31,6 +31,8 @@ worker) hears from it only about the handoff stage. A worker hears only its main
 - Hand off: run the `fairshare handoff "<note>"` it gives (done, next, open decisions, files; a
   project's own handoff form wins); it moves your workers here and continues in a fresh session.
 - No account can take the work: hand off all the same, or do what its refusal says.
+- The user will use a full reset on an account: `fairshare full-reset <its id>`, if `status` does
+  not show it yet. Work there to the limit then: high usage is no reason to hand off or move.
 - A worker's account: run the `fairshare pickup` it names. "Over": nothing to do; keep working.
 
 ## `/fairshare` and `! fairshare`

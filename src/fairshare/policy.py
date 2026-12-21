@@ -37,7 +37,7 @@ def evaluate(acct: Account, snap: Snapshot | None, now: float, t: Tuning) -> Ver
     """`acct.refill`: percent of the long window the user will refill before it resets (a planned
     full reset), counted as room left. The week is then worked to its limit (100%, not
     `long_exhausted_pct`), where the user lifts it; at the limit it is spent until the refill
-    shows."""
+    shows. So is the short window when its limit is the one the user lifts (`_short_refill`)."""
     p = acct.plan
     wins = snap.windows if snap else {}
     short, long_ = wins.get(p.short_name), wins.get(p.long_name)
@@ -56,9 +56,11 @@ def evaluate(acct: Account, snap: Snapshot | None, now: float, t: Tuning) -> Ver
     # A spent window is a fact, not a preference: nothing usable until it resets. The line is
     # the week's for both: a short window that full takes no work, however soon it resets.
     exhausted = long_used >= (100.0 if acct.refill else t.long_exhausted_pct)
-    spent = short_used >= t.long_exhausted_pct
+    lifted = bool(_short_refill(acct, snap, now))
+    spent = short_used >= (100.0 if lifted else t.long_exhausted_pct)
     # Nearly full, not spent and not about to reset: only the unused part of that window is usable.
-    hot = not spent and short_used >= t.short_hot_pct and (short_in or 0) >= t.grace_hours
+    hot = (not spent and not lifted and short_used >= t.short_hot_pct
+           and (short_in or 0) >= t.grace_hours)
     if hot:
         score *= (100.0 - short_used) / 100.0
     if exhausted or spent:
@@ -143,14 +145,29 @@ def versus(first: Verdict, others: list[Verdict]) -> str:
     return f"{a} before {b} ({rule}); {a}: {first.reason}; {b}: {second.reason}"
 
 
+def _short_refill(acct: Account, snap: Snapshot | None, now: float) -> float:
+    """The planned full reset (`acct.refill`) as room in the short window, which it refills too:
+    only when less than TARGET_ROOM of the week would be left behind the short limit. No session
+    could then come back once that window resets, so the user lifts this limit; with more of the
+    week left, a reset there would waste it."""
+    p, wins = acct.plan, snap.windows if snap else {}
+    week, short = wins.get(p.long_name), wins.get(p.short_name)
+    if not (acct.refill and p.per_short and week and short and min(
+            week.resets_at, short.resets_at) > now):
+        return 0.0
+    behind = (100.0 - week.used_pct) * 100.0 / p.per_short - (100.0 - short.used_pct)
+    return acct.refill if behind * p.capacity < TARGET_ROOM else 0.0
+
+
 def room(acct: Account, snap: Snapshot | None, now: float) -> tuple[float, float | None]:
     """The account's room as of `now`, in percent of a Pro short window: the smaller of its
     windows' (a window past its reset, or absent, counts as unused), and when the window that
     binds resets (None: no window in use binds). A planned full reset (`acct.refill`) counts as
-    room in the week, so the ranking, the stages and the target agree (decision 42)."""
+    room in the week, and near its end in the short window (`_short_refill`), so the ranking, the
+    stages and the target agree (decisions 42 and 43)."""
     p, wins = acct.plan, snap.windows if snap else {}
     out: tuple[float, float | None] = (100.0 * p.capacity if p.short_name else math.inf, None)
-    for name, scale, more in ((p.short_name, 1.0, 0.0),
+    for name, scale, more in ((p.short_name, 1.0, _short_refill(acct, snap, now)),
                               (p.long_name, 100.0 / (p.per_short or math.inf), acct.refill)):
         w = wins.get(name) if name else None
         if w and w.resets_at > now and scale:
@@ -184,10 +201,14 @@ def reset_due(acct: Account, snap: Snapshot | None, now: float, t: Tuning = Tuni
     """Whether a planned full reset (`acct.refill`) is the next thing to use: the week by itself,
     with no plan, would be spent (`long_exhausted_pct`) or has HANDOFF_ROOM or less left. The
     refill is worth most on a spent week, so the account works on to the limit and the user then
-    uses the reset (decision 42)."""
+    uses the reset (decision 42). So it is too when the short window that the reset would lift
+    (`_short_refill`) is spent."""
     p = acct.plan
     w = snap.windows.get(p.long_name) if acct.refill and p and p.long_name and snap else None
     if w is None or w.resets_at <= now:
         return False
+    if _short_refill(acct, snap, now) and (
+            snap.windows[p.short_name].used_pct >= t.long_exhausted_pct):
+        return True
     return w.used_pct >= t.long_exhausted_pct or bool(p.per_short) and (
         100.0 - w.used_pct) * p.capacity * 100.0 / p.per_short <= HANDOFF_ROOM

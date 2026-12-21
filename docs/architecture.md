@@ -1475,6 +1475,15 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
       new work off an account about to stop; under a plan the stop is the point. So with a refill
       the week is spent at 100%. Weeks shown at 98 and 99% took work for hours in the usage logs,
       and limits stopped sessions at a shown 100%.
+    - The reset refills the short window too, so near the week's end its limit is worked to as
+      well (`policy._short_refill`): when less than `TARGET_ROOM` of the week would be left behind
+      it, which is when no session could come back after that window's own reset. With more left
+      the short window counts as without a plan: a reset used there would waste the week, and
+      waiting out its limit would idle a session another account could carry.
+    - Considered and rejected: a skill of its own that tells an agent to ignore handoffs until
+      the limit. It would reach only the agent told, not its workers, the ranking or the launcher,
+      and the session above had the user's word and moved all the same. The plan is state they
+      all read; the skill only says to make it, and not to hand off over usage then.
 
 ## Known limits
 
