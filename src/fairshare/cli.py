@@ -810,9 +810,16 @@ def _fresh_stage(acct: Account, t: Tuning, now: float
     return (handoff_due(acct, snap, now), *room(acct, snap, now))
 
 
-def _keep_working(acct: Account, at: float | None, now: float) -> str:
+def _keep_working(acct: Account, at: float | None, now: float, launched: bool = False) -> str:
     """What a session on `acct` is told when no account can take its work: a checkpoint, then
-    work on into the limit, which stops it until its reset (`at`, when known)."""
+    work on into the limit, which stops it until its reset (`at`, when known). `launched`: the
+    session runs under fairshare's launcher, so it hands off all the same and the launcher waits
+    for the first account to reset (decision 41)."""
+    if launched:
+        return ("no account can take the work now: write your checkpoint and hand off all the "
+                'same with fairshare handoff "<what is done, what is next, open decisions, files '
+                'touched>"; the launcher stops this session and your workers on this account, '
+                "waits until the first account resets and continues the work there")
     prov = providers.get(acct.provider)
     tail = "" if at is None else (
         f"; when the limit stops this session, {prov.tool} resumes it at {_clock(at, now)}"
@@ -886,7 +893,7 @@ def _stage_lines(rec: SessionRecord, acct: Account, accounts: list[Account], t: 
             return HANDOFF_LINE.format(acct=acct.id, target=to.id), [True]
         return (None, None) if later else (
             f"fairshare: account {acct.id} is in its handoff stage and "
-            f"{_keep_working(acct, at, now)}.", [False])
+            f"{_keep_working(acct, at, now, _launcher() is not None)}.", [False])
     check(HANDOFF_MARK, acct, own, STAGE_OVER_LINE.format(acct=acct.id),
           STAGE_LIFTS_LINE.replace("{acct}", acct.id).replace(
               "{tool}", providers.get(acct.provider).tool))
@@ -1479,6 +1486,11 @@ def _continue(rec: SessionRecord, s: Survey | None, req: Request) -> int:
     if req.kind == HANDOFF or (req.kind == HANDOFF_NOTE and _write_note(rec, req)):
         _to_folder(rec)
         prompt = _pickup_prompt(rec, _now())
+        if not req.account:                  # no account could take it: wait (decision 41)
+            parked = _park_workers(rec)
+            if (req := _wait_for_target(rec, req, parked)) is None:
+                return 130
+            _resume_parked(parked, req.account)
         return _start(rec, req, lambda acct: [
             *(providers.get(acct.provider).name_args(req.name) if req.name else ()), prompt],
             continues=rec.id)
@@ -1491,6 +1503,81 @@ def _continue(rec: SessionRecord, s: Survey | None, req: Request) -> int:
             return 0
     _to_folder(rec)
     return _start(rec, req, _resumed(rec, name=req.name), continues=rec.id)
+
+
+def _park_workers(rec: SessionRecord) -> list[str]:
+    """The stop stage of a handoff that waits (decision 41): each worker of `rec` on its own
+    account that the account lists running is stopped (`_stop`), so it spends nothing more there
+    and the tool's own resume at the reset cannot run it as well; the ids stopped, for
+    `_resume_parked`. One that cannot be stopped is said and left as it is: its limit stops it
+    and the tool resumes it at the reset."""
+    mine = [w for w in _watched(rec.id)
+            if w.session and (r := store.session(w.session)) and r.account == rec.account]
+    acct, live = _own_listing(rec) if mine else (None, None)
+    parked = []
+    for w in mine:
+        if acct is None or live is None:
+            _say(f"worker {w.name} not stopped: {rec.account}'s list of running sessions cannot "
+                 "be had")
+        elif (x := _running_as(w.session, live)) is not None and not isinstance(
+                _stop(store.session(w.session), Request(w.session, True, kind=PICKUP), acct, x),
+                int):
+            parked.append(w.session)
+    return parked
+
+
+def _wait_for_target(rec: SessionRecord, req: Request, parked: list[str]) -> Request | None:
+    """The wait stage of a handoff that found no target (decision 41): survey again until an
+    account can take the work (`_targets`, its own included, as the handoff judges it), sleeping
+    until the soonest binding window lifts (`_next_lift`; with none known, `refresh_minutes`),
+    with or without a terminal, saying each new target time once. `req` with that account; None
+    on Ctrl-C, after saying where the note is and how to go on by hand."""
+    model, said = _carry(rec, req)[0], None
+    note = store.checkpoint_path(rec.id)
+    try:
+        while True:
+            s = _survey()
+            if found := _targets(s, None, model, rec.cwd):
+                return replace(req, account=found[0].id)
+            at = _next_lift(s)
+            if at != said:
+                when = (f"the first account resets at {_clock(at, s.now)}" if at
+                        else "no reset is known; checking again every "
+                        f"{s.tuning.refresh_minutes:g} min")
+                _say(f"no account can take the work now; waiting: {when} · the handoff note: "
+                     f"{note} · Ctrl-C stops waiting")
+                said = at
+            _wait_until(at + LIFT_SLACK_S if at else s.now + s.tuning.refresh_minutes * 60)
+    except KeyboardInterrupt:
+        print(file=sys.stderr)
+        _say(f"not handed off; the handoff note: {note}")
+        _say(f"to resume the session itself later: {_resume_line(rec)}")
+        for sid in parked:
+            _say(f"to continue its stopped worker {sid[:8]}: fairshare pickup {sid}")
+        return None
+
+
+LIFT_SLACK_S = 60.0    # seconds past a window's reset before the wait surveys again (a usage
+                       # probe's reset minute is approximate)
+
+
+def _next_lift(s: Survey) -> float | None:
+    """When the soonest window that binds a ranked account lifts (`policy.room`), or an account
+    becomes usable again (`Verdict.usable_in`), after `s.now`; None when none is known."""
+    times = [t for v in s.verdicts for t in (
+        room(v.account, s.snaps.get(v.account.id), s.now)[1],
+        s.now + v.usable_in * HOUR if v.usable_in > 0 else None) if t and t > s.now]
+    return min(times, default=None)
+
+
+def _resume_parked(parked: list[str], target: str) -> None:
+    """The resume stage of a handoff that waited (decision 41): each worker `_park_workers`
+    stopped is continued on `target` through the pickup path (`_pickup_background`: resumed in
+    place on its own account, else a fresh session reading its checkpoint note), unless it
+    already continues elsewhere (`moved_to`)."""
+    for sid in parked:
+        if (wr := store.session(sid)) is not None:
+            _pickup_background(wr, Request(sid, True, kind=PICKUP, account=target))
 
 
 VERBS = {PICKUP: "picking up", HANDOFF: "handing off", HANDOFF_NOTE: "handing off",
@@ -2018,6 +2105,9 @@ def _pickup_background(rec: SessionRecord, req: Request) -> int:
     if not (rec.cwd and os.path.isdir(rec.cwd)):
         _say(f"the session's folder {rec.cwd} is gone; nothing done")
         return 1
+    if rec.moved_to:
+        _say(f"{rec.id[:8]} already continues as {rec.moved_to[:8]}; nothing done")
+        return 1
     if (req := _move_to(rec, req)) is None:
         return 1
     here = Path(rec.cwd).resolve()
@@ -2235,15 +2325,18 @@ def cmd_handoff(a) -> int:
                   a.model, a.effort, a.account, _handoff_name(rec))
     if not req.account:
         s, model = _survey(), _carry(rec, req)[0]
-        if not (found := _targets(s, None, model, rec.cwd)):
+        if found := _targets(s, None, model, rec.cwd):
+            req = replace(req, account=found[0].id)
+        elif launcher is None:
             acct = next((x for x in _load()[0] if x.id == rec.account and x.plan), None)
             _say(_keep_working(acct, room(acct, s.snaps.get(acct.id), s.now)[1], s.now) if acct
                  else "no account can take the work now; nothing done")
             if why := _why_none(s, model, rec.cwd):
                 _say(f"why: {why}")
             return 1
-        req = replace(req, account=found[0].id)
-    if req.account != rec.account:
+        elif why := _why_none(s, model, rec.cwd):
+            _say(f"no account can take the work now; why: {why}")
+    if req.account and req.account != rec.account:
         _move_workers(rec, req.account)
     if a.note:
         print(_write_checkpoint(rec.id, a.note))
@@ -2253,19 +2346,30 @@ def cmd_handoff(a) -> int:
             print("this session keeps running: stop here and leave the work to the new session")
             return 0
         _request(launcher, req)
-        print(f"the launcher will stop this session and start a fresh one on {req.account} that "
-              "reads the note first")
+        print(f"the launcher will stop this session{_waits_first(req)} and start a fresh one "
+              f"{_where(req)} that reads the note first")
         return 0
     _request(launcher, req)
-    print("the launcher will stop this session, have it write its handoff note, and start a "
-          f"fresh one on {req.account} that reads it first")
+    print(f"the launcher will stop this session, have it write its handoff note{_waits_first(req)}"
+          f" and start a fresh one {_where(req)} that reads it first")
     return 0
+
+
+def _waits_first(req: Request) -> str:
+    """The wait a handoff with no account makes before its fresh session (decision 41)."""
+    return "" if req.account else (", stop your workers on this account, wait until an account "
+                                   "can take the work,")
+
+
+def _where(req: Request) -> str:
+    return f"on {req.account}" if req.account else "there"
 
 
 def _write_note(rec: SessionRecord, req: Request) -> bool:
     """In the launcher, after it stopped its child: resume that session headless for one turn
     that writes its handoff note (no tools, its model and effort), on its own account when it
-    can take work (its cache is warm), else the top eligible one; append the answer as its
+    can take work (its cache is warm), or, for a handoff that will wait (no account in `req`:
+    decision 41), when it has any room left; else the top eligible one; append the answer as its
     checkpoint. A status line shows each step (`_Status`); on a terminal, `c` skips. False,
     with one line why, when no note was written: the caller picks the session up instead."""
     status = _Status(_interactive())
@@ -2280,7 +2384,8 @@ def _write_note(rec: SessionRecord, req: Request) -> bool:
     except SystemExit as e:
         return fail(str(e))
     own = next((v.account for v in s.verdicts if v.account.id == rec.account), None)
-    acct = own if own and _can_work(s, rec.account) else next(
+    acct = own if own and (_can_work(s, rec.account) or not req.account and room(
+        own, s.snaps.get(own.id), s.now)[0] > 0) else next(
         (v.account for v in s.verdicts if v.eligible), None)
     if acct is None:
         return fail("no account can take work")

@@ -285,12 +285,30 @@ and the target rule; the folder trust check still applies):
 `pickup` and `handoff` go to the target: the first account of the start ranking, other than the
 session's own, that can take the work (see [The two stages](#the-two-stages)). A handoff starts a
 fresh session, so for it the session's own account counts too: with room there and none
-elsewhere, it hands off on the same account. With none, they change nothing: pickup says `no
-account can take the work now; ... nothing done`, and handoff says what to do instead, in the
+elsewhere, it hands off on the same account. With none, pickup changes nothing (`no account
+can take the work now; ... nothing done`). Handoff, in a session started by `fairshare`, waits
+(next paragraph); in any other session it changes nothing and says what to do instead, in the
 words of the handoff stage line (write your checkpoint now, then keep working; when the limit
-stops this session, Claude Code resumes it at 15:40), then one line on why for each account
-(`fairshare: why: b: five_hour 97% used, resets in 13.0h, usable at 08:00; c: same login as
-a`).
+stops this session, Claude Code resumes it at 15:40). Either way one line says why for each
+account (`fairshare: why: b: five_hour 97% used, resets in 13.0h, usable at 08:00; c: same
+login as a`).
+
+<a id="handoff-that-waits"></a>**Handoff that waits.** When no account can take the work, the
+launcher still stops the session, has its note written when none was given (on the session's
+own account while it has any room left: one short turn), and then:
+- stops each worker of the session that Claude Code lists running on the session's account (one
+  that cannot be stopped stays: its limit stops it and Claude Code resumes it at the reset);
+- waits, with or without a terminal, until an account can take the work, checking again just
+  after the soonest reset (every `refresh_minutes` when no reset is known), and says once per
+  new time `fairshare: no account can take the work now; waiting: the first account resets at
+  10:00 · the handoff note: <path> · Ctrl-C stops waiting`;
+- then continues the stopped workers on that account (as `fairshare pickup <its id>` would) and
+  starts the fresh session there, which reads the note first.
+
+Ctrl-C while it waits starts nothing and leaves everything as it is: the note, the stopped
+session (`fairshare: to resume the session itself later: fairshare run -a a -- --resume
+<id>`) and each stopped worker (`fairshare: to continue its stopped worker 5e55105e: fairshare
+pickup <its id>`). To hand off by hand, start a session that reads the note's path first.
 
 **Handoff moves the workers first.** Each worker of the session that Claude Code lists running
 on the session's account is picked up onto the target, when that is another account, as
@@ -536,9 +554,15 @@ was said):
   it moves this session's workers on a and continues the work on b.` The agent runs it;
   fairshare moves the workers and starts the fresh session (see [Pickup, handoff,
   switch](#pickup-handoff-switch)).
-- with none: `fairshare: account a is in its handoff stage and no account can take the work now:
-  write your checkpoint now (fairshare checkpoint "<what is done, what is next>"), then keep
-  working; when the limit stops this session, Claude Code resumes it at 11:00.`
+- with none, in a session started by `fairshare`: `fairshare: account a is in its handoff stage
+  and no account can take the work now: write your checkpoint and hand off all the same with
+  fairshare handoff "<what is done, what is next, open decisions, files touched>"; the launcher
+  stops this session and your workers on this account, waits until the first account resets and
+  continues the work there.` (see [Handoff that waits](#handoff-that-waits)).
+- with none, in a session not started by `fairshare`: `fairshare: account a is in its handoff
+  stage and no account can take the work now: write your checkpoint now (fairshare checkpoint
+  "<what is done, what is next>"), then keep working; when the limit stops this session, Claude
+  Code resumes it at 11:00.`
 - when the stage ends while the session is still on that account because room came back (the
   window reset, or usage was credited back): `fairshare: the handoff stage on account a is over:
   keep working here.`; because its limit now lifts within 30 minutes (the room is as small as

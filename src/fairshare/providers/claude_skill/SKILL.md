@@ -31,7 +31,7 @@ worker) hears from it only about the handoff stage. A worker hears only its main
 ## The handoff stage: do what the line says
 - Hand off: run the `fairshare handoff "<note>"` it gives (done, next, open decisions, files; a
   project's own handoff form wins); it moves your workers here and continues in a fresh session.
-- No account can take the work: write your checkpoint, then keep working into the limit.
+- No account can take the work: hand off all the same, or do what its refusal says.
 - A worker's account: run the `fairshare pickup` it names. "Over": nothing to do; keep working.
 
 ## `/fairshare` and `! fairshare`

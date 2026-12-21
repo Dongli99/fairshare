@@ -1387,6 +1387,40 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     after the stage line's words, why for each account (`_why_none`): its verdict's reason, a
     spent model week, too little room until its reset, left out, or the login it shares.
 
+41. **A handoff with no target waits, in stages** (2026-12-21; amends decisions 36 and 40).
+    With every account near or at its limit, a main session in its handoff stage was told to
+    write a checkpoint and keep working into the limit; the limit then stopped it, and its
+    workers on the same account went on spending the same room until theirs stopped them too.
+    The owner's choice: stop at the handoff stage, wait for the first reset, then continue as a
+    handoff would. Under the launcher, `handoff` with no target no longer refuses: it writes the
+    note when given and asks the launcher for a handoff with no account. The launcher, after it
+    stopped its child (and had its note written, on its own account while that has any room
+    left, `room > 0`: one short turn, whose cache is warm), runs three stages, each a function
+    of its own so that later ones (a collect stage that waits for workers' checkpoints, say)
+    fit between them:
+    - **stop** (`_park_workers`): each worker of the session that its own account lists running
+      is stopped (`_stop`), so it spends nothing more and the tool's own resume at the reset
+      cannot run it as well; one that cannot be stopped is said and left to its limit;
+    - **wait** (`_wait_for_target`): survey, take the handoff's target (`_targets`, its own
+      account included), else sleep until `LIFT_SLACK_S` (60 s) after the soonest binding window
+      lifts (`_next_lift`: `policy.room`'s reset or `Verdict.usable_in`; every `refresh_minutes`
+      with none known) and survey again, with or without a terminal, saying one line per new
+      time (the soonest reset, the note's path, Ctrl-C). Ctrl-C starts nothing, says the note's
+      path, how to resume the session itself and each stopped worker, and exits 130;
+    - **resume** (`_resume_parked`): each stopped worker goes through the pickup path onto the
+      target (`_pickup_background`: in place on its own account, else a fresh session reading
+      its checkpoint note), then the fresh main session starts there as before; workers on other
+      accounts follow it through `store.link_session`, unchanged.
+    No manifest file: the stopped workers are kept in the launcher's memory, since the wait and
+    the resume run in the same process; the records (`moved_to`, `continues`) and the checkpoint
+    notes carry the rest. `_pickup_background` now refuses a session that already continues as
+    another (`moved_to`), so no stage continues one twice. The hook's no-target line says to hand
+    off under the launcher (`_keep_working(..., launched=True)`); outside it, and for `handoff`
+    outside it, nothing changed. A handoff with a target keeps its order (its workers move from
+    inside the session, before the launcher stops it). Not yet checked live: the whole wait under
+    a real limit; a worker stopped by `stop` never resumed by the tool at the reset (read from
+    decision 39's observation that a stopped session leaves the list, not run).
+
 ## Known limits
 
 - Below the "nearly full" line, short-window usage plays no part in the ranking.

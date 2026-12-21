@@ -122,6 +122,19 @@ class Speaking(Work):
         self.assertIsNone(self.said())
         self.assertEqual(store.session(SID).warned, {"handoff": [NOW + 3 * H, "a", False]})
 
+    def test_with_no_target_under_the_launcher_hand_off_all_the_same(self):
+        """Decision 41: the launcher waits for the first reset, so the session hands off now."""
+        for i in "bc":
+            self.snap(i, five=(100, 3), seven=(10, 50))
+        self.stage()
+        with mock.patch.object(cli, "_launcher", return_value=4242):
+            self.assertEqual(self.said(), (
+                "fairshare: account a is in its handoff stage and no account can take the work "
+                'now: write your checkpoint and hand off all the same with fairshare handoff '
+                '"<what is done, what is next, open decisions, files touched>"; the launcher '
+                "stops this session and your workers on this account, waits until the first "
+                "account resets and continues the work there."))
+
     def test_a_target_that_appears_later_in_the_same_instance_is_said_once(self):
         for i in "bc":
             self.snap(i, five=(100, 3), seven=(10, 50))
