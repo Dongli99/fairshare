@@ -88,6 +88,9 @@ transcripts, memory, settings, CLAUDE.md and skills. Before you run it, know tha
   the same session under its own id.
 - A *worker* is a background session the main session starts for big work; the main session
   moves it (`fairshare pickup`) when fairshare names its account's handoff stage.
+- `fairshare full-reset ID` plans a full reset claude.ai granted that account for this week: its
+  week counts 100% more room until the reset is used, and the status bar says when to use it.
+  fairshare cannot see which resets you hold, so you plan them.
 - `fairshare doctor` checks the setup; `fairshare doctor --fix` repairs what it can.
   `fairshare -v` prints the installed version.
 

@@ -51,11 +51,15 @@ def _load():
     except ConfigError as e:
         raise SystemExit(f"fairshare: {path}: {e}")
     plans = store.active_full_resets(_now())
-    return [replace(a, refill=FULL_RESET_PCT) if a.id in plans else a for a in accounts], \
-        tuning, hub
+    return [_refilled(a, a.id in plans) for a in accounts], tuning, hub
 
 
 FULL_RESET_PCT = 100.0   # of the week, refilled by a planned full reset (decisions 29 and 42)
+
+
+def _refilled(a: Account, planned: bool) -> Account:
+    """`a` with the refill of an active planned full reset, or with none."""
+    return replace(a, refill=FULL_RESET_PCT if planned else 0.0)
 
 
 def _now() -> float:
@@ -182,18 +186,21 @@ def _survey() -> Survey:
                 expires[a.id] = st.expires_at
             live.append((a, st))
     snaps = {a.id: s for a in accounts if (s := store.load(a.id))}    # with this run's probes
-    # One login in several folders is one quota: rank it once, by its freshest snapshot.
+    # One login in several folders is one quota: rank it once, by its freshest snapshot, with a
+    # full reset planned on any of them. The plans are read again here: a probe above may have
+    # seen one used.
+    plans = store.active_full_resets(now)
     ranked, seen = [], {}
     for a, st in sorted(live, key=lambda x: x[0].id):
         if st is None or st.identity is None:
-            ranked.append(a)
+            ranked.append(_refilled(a, a.id in plans))
             continue
         key = (a.provider, st.identity)
         same = [m for m, ms in live if ms and (m.provider, ms.identity) == key]
         rep = max(sorted(same, key=lambda m: m.id),
                   key=lambda m: snaps[m.id].captured_at if m.id in snaps else -1.0)
         if seen.setdefault(key, rep).id == a.id:
-            ranked.append(a)
+            ranked.append(_refilled(a, any(m.id in plans for m in same)))
         else:
             twins.append((a, seen[key].id))
     return Survey(_ranking(ranked, snaps, now, tuning), out, twins, notes, failed, snaps, tuning,
@@ -1231,9 +1238,15 @@ def _survey_limit(s: Survey, acct_id: str) -> tuple[str, float] | None:
 
 def _held(rec: SessionRecord | None, acct_id: str, now: float) -> float | None:
     """When the limit that stopped `rec` on the account lifts, while it has not yet: no resume
-    there before then. None otherwise."""
+    there before then. None otherwise, and when a full reset lifted it early: the account's
+    numbers show no window that resets then and is still nearly full."""
     until = rec.limits.get(acct_id) if rec else None
-    return until if until is not None and until > now else None
+    if until is None or until <= now:
+        return None
+    snap = store.load(acct_id)
+    return until if snap is None or any(
+        abs(w.resets_at - until) <= store.SAME_WINDOW_S and w.used_pct >= Tuning.short_hot_pct
+        for k, w in snap.windows.items() if window_model(k) is None) else None
 
 
 def _hold(session_id: str, acct_id: str, until: float, now: float) -> None:
@@ -1584,13 +1597,16 @@ def _park_workers(rec: SessionRecord, parked: list[str]) -> None:
 def _wait_for_target(rec: SessionRecord, req: Request) -> Request:
     """The wait stage: survey until an account can take the work (`_targets`, its own included,
     as the handoff judges it), sleeping until the soonest one may (`_next_lift`; with none known,
-    `refresh_minutes`), with or without a terminal, saying each new time once. `req` with that
-    account."""
+    `refresh_minutes`) or a planned full reset is used, with or without a terminal, saying each
+    new time once. `req` with that account."""
     model, said = _carry(rec, req)[0], None
     while not (found := _targets(s := _survey(), None, model, rec.cwd)):
         at = _next_lift(s, model)
         when = (f"the first account resets at {_clock(at, s.now)}" if at else
                 f"no reset is known; checking again every {s.tuning.refresh_minutes:g} min")
+        if due := [v.account.id for v in s.verdicts
+                   if reset_due(v.account, s.snaps.get(v.account.id), s.now, s.tuning)]:
+            when += f", or once the full reset planned on {' or '.join(due)} is used"
         if when != said:
             _say(f"no account can take the work now; waiting: {when}{_note_at(rec)} · Ctrl-C "
                  "stops waiting")
@@ -1656,8 +1672,23 @@ def _browser_env(hub: Path, acct: Account) -> dict[str, str]:
 
 
 def _wait_until(t: float) -> None:
+    """Sleep until `t`, or until a planned full reset is used or dropped (decision 42): it can
+    free its account any time. Only a probe shows it used, so while one is planned its account's
+    usage is asked for every `refresh_minutes`."""
+    planned, asked = set(), _now()
     while (left := t - _now()) > 0:
         _sleep(min(left, 60.0))      # short naps: a sleeping laptop must not oversleep the target
+        plans = set(store.active_full_resets(now := _now()))
+        if planned - plans:
+            return
+        planned = plans
+        if plans:
+            accounts, tuning, _ = _load()
+            if now - asked >= tuning.refresh_minutes * 60:
+                asked = now
+                for a in accounts:
+                    if a.id in plans:
+                        _record_usage(a, providers.get(a.provider).read_usage(a, now), now)
 
 
 def _run_account(account_id: str, args, model: str | None = None,
@@ -2419,8 +2450,8 @@ def _write_note(rec: SessionRecord, req: Request) -> bool:
     """In the launcher, after it stopped its child: resume that session headless for one turn
     that writes its handoff note (no tools, its model and effort), on its own account when it
     can take work (its cache is warm), or, for a handoff that will wait (no account in `req`:
-    decision 41), when it has any room left; else the top eligible one; append the answer as its
-    checkpoint. A status line shows each step (`_Status`); on a terminal, `c` skips. False,
+    decision 41), when it has any room left now; else the top eligible one; append the answer as
+    its checkpoint. A status line shows each step (`_Status`); on a terminal, `c` skips. False,
     with one line why, when no note was written: the caller goes on without one."""
     status = _Status(_interactive())
 
@@ -2437,7 +2468,7 @@ def _write_note(rec: SessionRecord, req: Request) -> bool:
         return fail(str(e))
     own = next((v.account for v in s.verdicts if v.account.id == rec.account), None)
     acct = own if own and (_can_work(s, rec.account) or not req.account and room(
-        own, s.snaps.get(own.id), s.now)[0] > 0) else next(
+        _refilled(own, False), s.snaps.get(own.id), s.now)[0] > 0) else next(
         (v.account for v in s.verdicts if v.eligible), None)
     if acct is None:
         return fail("no account can take work")

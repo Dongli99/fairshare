@@ -142,7 +142,9 @@ alone drops them all); planning again replaces it. An account whose current week
 not seen yet cannot be planned (`fairshare status` asks for its usage). `status` says the plan
 under the account's row, and the status bar marks the week `7d 20% +reset`; once the week by
 itself is spent or nearly (`7d 99% (Sun 10:00) use reset`), both say to use it now: `/limit-reset`
-in a session on that account, or claude.ai's usage page.
+in a session on that account, or claude.ai's usage page. A `fairshare` that waits for an account
+(a handoff, or `[w]ait` at a start) notices within `refresh_minutes` or so that a planned reset
+was used, and goes on; without a plan it sleeps until the first regular reset.
 
 ## Starting a session
 
@@ -317,7 +319,8 @@ session reads the transcript instead), and then:
   after the first one may (its window or the session's model week resets; every
   `refresh_minutes` when no reset is known), and says once per
   new time `fairshare: no account can take the work now; waiting: the first account resets at
-  10:00 · the handoff note: <path> · Ctrl-C stops waiting`;
+  10:00 · the handoff note: <path> · Ctrl-C stops waiting` (with a planned full reset due:
+  `..., or once the full reset planned on b is used`);
 - then continues the stopped workers on that account (as `fairshare pickup <its id>` would; one
   you picked up yourself meanwhile is left alone) and starts the fresh session there, which
   reads the note first.

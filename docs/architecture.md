@@ -1443,8 +1443,24 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     `HANDOFF_ROOM` or less) drives the bar's `use reset` and a line under the account in
     `status`, with the provider's `full_reset` text (Claude Code: `/limit-reset` in a session on
     that account, or claude.ai's usage page). `status --json` carries that line in the account's
-    `notes`; its schema is unchanged. Not checked live: whether Claude Code resumes a session its
-    weekly limit stopped once a full reset refills it, rather than at the weekly reset.
+    `notes`; its schema is unchanged.
+
+    A full reset lifts a limit before its reset time, which the parts that wait for that time
+    must allow for:
+    - every wait of the launcher (`_wait_until`: a handoff's, decision 41, and the start menu's)
+      asks for the usage of an account with an active plan every `refresh_minutes`, and ends when
+      a plan is used or dropped, also one made during the wait. With no plan it asks nothing. The
+      handoff's waiting line names the accounts whose reset is due;
+    - the hold on a session its limit stopped (`_held`, decision 25) ends when the account's
+      numbers show no window with that reset still nearly full, planned or not;
+    - the note turn of a handoff that waits runs on what is left now, without the refill.
+
+    `_survey` reads the plans again after its probes, so the one that sees a reset used does not
+    count it twice, and a plan on one folder counts for the login it shares, whichever folder is
+    ranked. The hooks and the bar know no shared logins: there it counts for its own folder only.
+    Not checked live: what `/usage` shows right after a full reset; whether Claude Code resumes a
+    session its weekly limit stopped once a full reset refills it, rather than at the weekly
+    reset.
 
 ## Known limits
 
@@ -1640,7 +1656,7 @@ since it was written but no version was noted; `doctor` is the check. A clean ex
 | Window names in the payload | `plans/*.toml` (`[windows.*] name`) | edit the plan file | `five_hour`, `seven_day`: 2.1.321, 2026-11-09 (docs and live capture) |
 | Shell aliases that set the folder variable; the folders to look in (with their own state file, or the default folder with HOME's) | `RC_FILES`, `ACCOUNT_DIR_GLOB`, `STATE_FILE`, `discover`, `aliases` | `setup` lists fewer folders; `join --from <folder>` names one; an alias not read is not taken over (decision 31) | not applicable |
 | The tool's own subcommands, which start no session: `agents`, `attach`, `auth`, `auto-mode`, `doctor`, `gateway`, `import`, `install`, `logs`, `mcp`, `plugin(s)`, `purge`, `respawn`, `rm`, `setup-token`, `stop`/`kill`, `ultrareview`, `update`/`upgrade`, and `daemon` (not in `--help`) | `SUBCOMMANDS` | a new one missing from the list goes through the launcher (a session record, ranking lines); a removed one is the tool's own error | `claude --help`, 2.1.330, 2026-11-20; `daemon`: `claude daemon --help`, same version |
-| Using a full reset: `/limit-reset` in a session on the account, or claude.ai's usage page; it refills the 5-hour and weekly limits and keeps the weekly reset day (only named to the agent, never run or read) | `full_reset` | the warning names a way that no longer works; ranking and detection are unaffected | told by the owner, 2026-11-19; not checked by fairshare |
+| Using a full reset: `/limit-reset` in a session on the account, or claude.ai's usage page; it refills the 5-hour and weekly limits and keeps the weekly reset day (only named to the user, never run or read) | `full_reset` | `status` names a way that no longer works; ranking and detection are unaffected | told by the owner, 2026-11-19; not checked by fairshare |
 | Plan names and capacity (`pro`, `max`, `ultra`) | `plans/*.toml` (`names`, `capacity`) | edit the plan file; an unmatched name leaves the config's plan | `pro` on 2.1.321; `max`, `ultra` unverified |
 
 ## Not built yet

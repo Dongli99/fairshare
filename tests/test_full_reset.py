@@ -2,17 +2,23 @@
 (fairshare cannot see held resets). The planned account's week counts the refill as room, in the
 ranking, the stages and the target alike, until the reset is seen used (a probe's fall, or a
 moved reset) or the week resets; status and the bar say so, and when it is due."""
+import contextlib
+import io
 import os
 import tempfile
+import time
 import unittest
 from dataclasses import replace
 from unittest import mock
 
 from fairshare import cli, policy, store
-from fairshare.model import Account, Snapshot, Tuning, Window, load_plan
+from fairshare.model import Account, Request, Snapshot, Tuning, Window, load_plan
+from fairshare.providers import claude
 
 from test_honest import H, NOW, ORG, Fleet
+import test_fork
 import test_hooks
+from test_pickup import SID
 from test_workers import Work
 
 WEEK = NOW + 50 * H                                  # Sun 10:00 UTC
@@ -186,10 +192,131 @@ class Detection(unittest.TestCase):
         self.assertEqual(self.used()["a"], 200.0)
 
 
+class Refills:
+    """A fake usage probe that shows an account refilled once the clock is past `used_at`; before
+    that, and for any other account, it fails and the saved numbers stand."""
+    used_at = NOW
+
+    def refills(self, acct_id, short_in=5):
+        self.probed = []
+
+        def read_usage(acct, now):
+            self.probed.append((acct.id, now))
+            if acct.id != acct_id or now < self.used_at:
+                return "no answer"
+            return {"five_hour": Window(1, now + short_in * H), "seven_day": Window(1, WEEK)}
+        p = mock.patch.object(claude, "read_usage", read_usage)
+        p.start()
+        self.addCleanup(p.stop)
+
+
+class Used(Refills, Fleet):
+    """What the user sees once the reset is used, and a login shared by two folders."""
+
+    def setUp(self):
+        super().setUp()
+        self.add("a", orgId=ORG + "a")
+        self.snap("a", five=(10, 3), seven=(99, 50))
+
+    def test_the_survey_that_sees_it_used_counts_the_refill_once(self):
+        store.plan_full_reset("a", WEEK)
+        self.refills("a")
+        s = cli._survey()
+        self.assertEqual(store.active_full_resets(NOW), {})
+        self.assertEqual(s.verdicts[0].account.refill, 0)
+        self.assertNotIn("planned", s.verdicts[0].reason)
+
+    def test_a_plan_on_a_folder_counts_for_the_login_it_shares(self):
+        self.add("a2", orgId=ORG + "a")                              # one quota, ranked as a2
+        self.snap("a2", five=(10, 3), seven=(97, 50), at=NOW + 1)
+        store.plan_full_reset("a", WEEK)
+        s = cli._survey()
+        self.assertEqual([(a.id, rep) for a, rep in s.twins], [("a", "a2")])
+        self.assertIn("+100% planned", s.verdicts[0].reason)
+
+    def test_a_start_that_waits_goes_on_when_the_reset_is_used(self):
+        self.snap("a", five=(10, 3), seven=(100, 50))
+        store.plan_full_reset("a", WEEK)
+        self.used_at = NOW + 20 * 60
+        self.refills("a")
+        code, _, err = self.go("run", tty=True, answers=["w"])       # asked once
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.launched_dir(), str(self.tmp / "hub/accounts/a"))
+        self.assertLessEqual(self.clock[0], self.used_at + 5 * 60 + 60)
+
+    def test_a_wait_with_no_plan_asks_nothing(self):
+        self.refills("a")
+        self.used_at = WEEK
+        cli._wait_until(NOW + 2 * H)
+        self.assertEqual(self.probed, [])
+
+
+class Waits(Refills, test_fork.Running):
+    """A session on a, whose limit the full reset lifts before its reset does."""
+
+    def setUp(self):
+        super().setUp()
+        for x in "abc":
+            self.snap(x, five=(10, 3), seven=(100, 50))
+        self.record(stranded=None)
+        store.plan_full_reset("a", WEEK)
+
+    def test_a_handoff_that_waits_goes_on_when_the_reset_is_used(self):
+        self.used_at = NOW + 20 * 60
+        self.refills("a")
+        code, err = self.launches("run", "-a", "a", requests=[
+            Request(SID, True, 4321, "handoff", name="work-h2")])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.started_args()[1], "a")
+        self.assertLessEqual(self.clock[0], self.used_at + 5 * 60 + 60)
+        self.assertIn("waiting: the first account resets at Sun 10:00, or once the full reset "
+                      "planned on a is used", err)
+
+    def test_a_plan_made_during_the_wait_counts_too(self):
+        store.drop_full_reset()
+        self.used_at = NOW + 20 * 60
+        self.refills("a")
+        sleep = self.sleep
+
+        def nap(t):
+            sleep(t)
+            if len(self.slept) == 3:
+                store.plan_full_reset("a", WEEK)
+        with mock.patch.object(cli, "_sleep", nap):
+            code, err = self.launches("run", "-a", "a", requests=[
+                Request(SID, True, 4321, "handoff", name="work-h2")])
+        self.assertEqual((code, self.started_args()[1]), (0, "a"), err)
+        self.assertLessEqual(self.clock[0], self.used_at + 5 * 60 + 60)
+
+    def test_a_spent_week_runs_no_note_turn_for_the_refill_to_come(self):
+        with mock.patch.object(claude, "note_command") as asked, \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertFalse(cli._write_note(store.session(SID), Request(
+                SID, True, 4321, "handoff-note")))
+        asked.assert_not_called()
+
+    def test_the_limit_that_stopped_a_session_holds_it_only_until_the_refill(self):
+        cli._hold(SID, "a", WEEK, NOW)
+        self.assertEqual(cli._held(store.session(SID), "a", NOW), WEEK)
+        self.refills("a")
+        code, _, err = self.go("pickup", SID, "-a", "a", tty=True)
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("not resuming it there", err)
+        self.launched.assert_called_once()
+
+
 class Bar(unittest.TestCase):
+    def setUp(self):
+        env = mock.patch.dict(os.environ, {"TZ": "UTC"})
+        env.start()
+        time.tzset()
+        self.addCleanup(time.tzset)                                  # after env.stop
+        self.addCleanup(env.stop)
+
     def line(self, week, refill=100.0):
         acct = Account("a", "claude", load_plan("claude-pro"), None, refill=refill)
-        snap = Snapshot(NOW, {"five_hour": Window(10, NOW + 3 * H), "seven_day": Window(week, WEEK)})
+        snap = Snapshot(NOW, {"five_hour": Window(10, NOW + 3 * H),
+                              "seven_day": Window(week, WEEK)})
         return cli._status_line(acct, snap, NOW, True, Tuning())
 
     def test_the_week_says_reset_then_use_reset_once_it_is_due_and_no_handoff_stage(self):
