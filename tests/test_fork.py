@@ -547,7 +547,7 @@ class HandoffWaits(Running):
         self.assertEqual(len(self.calls), 1)                     # no fresh session
         self.assertEqual((self.stops(), self.bg_args("b")), (["s-wa"], []))
         note = store.checkpoint_path(SID)
-        self.assertIn(f"fairshare: not handed off; the handoff note: {note}\n", err)
+        self.assertIn(f"fairshare: not handed off · the handoff note: {note}\n", err)
         self.assertIn(f"fairshare: to resume the session itself later: fairshare run -a a -- "
                       f"--resume {SID}\n", err)
         self.assertIn("fairshare: to continue its stopped worker s-wa: fairshare pickup s-wa\n",
@@ -558,8 +558,68 @@ class HandoffWaits(Running):
         s = cli._survey()
         with mock.patch.object(cli, "room", return_value=(0.0, None)):
             self.assertIsNone(cli._next_lift(replace(s, verdicts=[
-                replace(v, usable_in=0) for v in s.verdicts])))
-        self.assertEqual(cli._next_lift(s), NOW + 2 * H)
+                replace(v, usable_in=0) for v in s.verdicts]), None))
+        self.assertEqual(cli._next_lift(s, None), NOW + 2 * H)
+
+    def test_it_waits_for_the_model_s_week_not_an_earlier_window(self):
+        for x in "abc":
+            self.snap(x, five=(20, 2), seven=(30, 90))
+        self.opus_spent("a", "b", "c")                           # for 30 h
+        self.assertEqual(cli._next_lift(cli._survey(), "claude-opus-5-5"), NOW + 30 * H)
+        self.assertIsNone(cli._next_lift(cli._survey(), None))   # nothing holds them back
+        self.snap("b", five=(100, 2), seven=(30, 90))            # b has the model, no room
+        self.assertEqual(cli._next_lift(cli._survey(), "claude-opus-5-5"), NOW + 2 * H)
+        self.snap("b", five=(100, 2), seven=(100, 90))           # its last limit counts
+        self.assertEqual(cli._next_lift(cli._survey(), "claude-opus-5-5"), NOW + 30 * H)
+
+    def test_its_own_account_resets_first(self):
+        def reset_a(t):
+            self.snap("a", five=(5, 5), seven=(30, 90))
+        with mock.patch.object(cli, "_wait_until", reset_a):
+            code, err = self.launches("run", "-a", "a", requests=[
+                Request(SID, True, 4321, "handoff", name="work-h2")])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.bg_args("a")[:3], ["--bg", "--resume", "s-wa"])    # in place
+        args, acct = self.started_args()
+        self.assertEqual((args[:2], acct), (["--name", "work-h2"], "a"))
+
+    def test_with_no_room_for_a_note_it_waits_all_the_same(self):
+        store.checkpoint_path(SID).unlink()
+        with mock.patch.object(cli, "_wait_until", self.reset_b):
+            code, err = self.launches("run", "-a", "a", requests=[
+                Request(SID, True, 4321, "handoff-note", name="work-h2")])
+        self.assertEqual(code, 0, err)
+        self.assertIn("fairshare: no handoff note (no account can take work); the fresh session "
+                      "reads the transcript instead\n", err)
+        self.assertIn("waiting: the first account resets at 10:00 · Ctrl-C stops waiting\n", err)
+        self.assertEqual((self.stops(), len(self.slept)), (["s-wa"], 1))
+        args, acct = self.started_args()
+        self.assertEqual((args[:2], acct), (["--name", "work-h2"], "b"))
+        self.assertNotIn("checkpoint note", args[-1])
+        self.assertIn(f"fairshare transcript {SID}", args[-1])
+
+    def test_ctrl_c_in_the_stop_and_resume_stages_names_the_worker(self):
+        for stage in ("_stop", "_pickup_background"):
+            with self.subTest(stage=stage), \
+                    mock.patch.object(cli, "_wait_until", self.reset_b), \
+                    mock.patch.object(cli, stage, side_effect=KeyboardInterrupt):
+                code, err = self.launches("run", "-a", "a", requests=[
+                    Request(SID, True, 4321, "handoff", name="work-h2")])
+                self.assertEqual((code, len(self.calls)), (130, 1))
+                self.assertTrue(err.endswith("fairshare: to continue its stopped worker s-wa: "
+                                             "fairshare pickup s-wa\n"), err)
+
+    def test_a_worker_that_runs_again_after_the_wait_is_left_alone(self):
+        def again(t):
+            self.reset_b(t)
+            self.live("s-wa w-a background 200 busy")
+        with mock.patch.object(cli, "_wait_until", again):
+            code, err = self.launches("run", "-a", "a", requests=[
+                Request(SID, True, 4321, "handoff", name="work-h2")])
+        self.assertEqual(code, 0, err)
+        self.assertIn("fairshare: worker s-wa runs again on a; left there\n", err)
+        self.assertEqual((self.stops(), self.bg_args("b")), (["s-wa"], []))
+        self.assertEqual(self.started_args()[1], "b")
 
     def test_it_waits_again_while_no_account_can_take_the_work(self):
         seen = []
@@ -605,6 +665,13 @@ class HandoffWaits(Running):
         code, _, err = self.go("pickup", "s-wa", "--bg", "-a", "b")
         self.assertEqual((code, self.bg_args("b")), (1, []), err)
         self.assertIn("s-wa already continues as s-elsewh; nothing done", err)
+
+    def test_a_session_resumed_after_a_handoff_can_hand_off_again(self):
+        self.snap("b", five=(10, 5), seven=(30, 90))
+        store.update_session(SID, lambda old: replace(old, moved_to="s-elsewhere"))
+        code, out, err = self.inside("handoff", "Done B.")        # no launcher
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.bg_args("b")[:3], ["--bg", "--name", "work-h2"])
 
 
 class PickupTarget(Running):

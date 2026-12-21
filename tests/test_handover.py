@@ -595,7 +595,7 @@ class Handoff(Handover):
                 mock.patch.object(cli, "HANDOFF_WAIT_S", wait or cli.HANDOFF_WAIT_S):
             t = time.monotonic()
             code, err = self.launches("run", "-a", "a", requests=[
-                Request(SID, True, 4321, "handoff-note")])
+                Request(SID, True, 4321, "handoff-note", account="b")])
         self.assertEqual(code, 0, err)
         self.assertIn(f"no handoff note ({why}); picking the session up instead", err)
         self.assertEqual(self.started_args()[0][:2], ["--resume", SID])    # a plain pickup
@@ -623,7 +623,7 @@ class Handoff(Handover):
         self.snap("c", five=(100, 3), seven=(50, 90))
         self.record(stranded=None)
         code, err = self.launches("run", "-a", "a", requests=[
-            Request(SID, True, 4321, "handoff-note")], tty=True, answers=["s"])
+            Request(SID, True, 4321, "handoff-note", account="b")])
         self.assertIn("no handoff note (no account can take work); picking the session up", err)
         self.assertEqual(self.started_args()[0][:2], ["--resume", SID])
 

@@ -295,20 +295,27 @@ login as a`).
 
 <a id="handoff-that-waits"></a>**Handoff that waits.** When no account can take the work, the
 launcher still stops the session, has its note written when none was given (on the session's
-own account while it has any room left: one short turn), and then:
+own account while it has any room left: one short turn; when it cannot be written, the fresh
+session reads the transcript instead), and then:
 - stops each worker of the session that Claude Code lists running on the session's account (one
   that cannot be stopped stays: its limit stops it and Claude Code resumes it at the reset);
 - waits, with or without a terminal, until an account can take the work, checking again just
-  after the soonest reset (every `refresh_minutes` when no reset is known), and says once per
+  after the first one may (its window or the session's model week resets; every
+  `refresh_minutes` when no reset is known), and says once per
   new time `fairshare: no account can take the work now; waiting: the first account resets at
   10:00 · the handoff note: <path> · Ctrl-C stops waiting`;
-- then continues the stopped workers on that account (as `fairshare pickup <its id>` would) and
-  starts the fresh session there, which reads the note first.
+- then continues the stopped workers on that account (as `fairshare pickup <its id>` would; one
+  you picked up yourself meanwhile is left alone) and starts the fresh session there, which
+  reads the note first.
 
-Ctrl-C while it waits starts nothing and leaves everything as it is: the note, the stopped
+Keep the terminal open: only this launcher knows what it stopped, so if it is closed, or the
+computer restarts, nothing continues by itself (`fairshare pickup` does, by hand).
+
+Ctrl-C in any of these steps starts no fresh session and says how to go on: the note, the stopped
 session (`fairshare: to resume the session itself later: fairshare run -a a -- --resume
 <id>`) and each stopped worker (`fairshare: to continue its stopped worker 5e55105e: fairshare
-pickup <its id>`). To hand off by hand, start a session that reads the note's path first.
+pickup <its id>`) not continued yet. To hand off by hand, start a session that reads the note's
+path first.
 
 **Handoff moves the workers first.** Each worker of the session that Claude Code lists running
 on the session's account is picked up onto the target, when that is another account, as
@@ -348,7 +355,8 @@ session, resume it headless for one turn that writes the note (no tools), then s
 session in the same terminal. Meanwhile one line shows what it is doing, with a spinner and a
 clock: checking accounts, reading the session, thinking, writing the note (with its word count so
 far), `c = skip`. If the note cannot be written (an error, no answer in 5 minutes, `c`, no
-account that can work), it says why in one line and picks the session up instead. Handoff
+account that can work), it says why in one line and picks the session up instead (a [handoff
+that waits](#handoff-that-waits) starts fresh all the same). Handoff
 refuses outside a session, and refuses no note in a session `fairshare` did not start (ask the
 agent: `/fairshare handoff`).
 

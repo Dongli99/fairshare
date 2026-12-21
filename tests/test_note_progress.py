@@ -270,7 +270,7 @@ class Notice(Handover):
         self.record(stranded=None)
         with mock.patch.dict(os.environ, {"FAKE_NOTE": "\n".join(LINES[:-1])}):
             code, err = self.launches("run", "-a", "a", requests=[
-                Request(SID, True, 4321, "handoff-note")])
+                Request(SID, True, 4321, "handoff-note", account="b")])
         self.assertIn("no handoff note (the answer held no note); picking the session up", err)
         self.assertEqual(self.started_args()[0][:2], ["--resume", SID])
 
