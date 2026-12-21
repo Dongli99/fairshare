@@ -72,10 +72,10 @@ transcripts, memory, settings, CLAUDE.md and skills. Before you run it, know tha
 - A session's account is either in the *continue* stage, where fairshare says nothing to the
   agent, or in the *handoff* stage: about a tenth of a Pro 5-hour window left. Then fairshare
   tells the main session, once, to write its checkpoint and run `fairshare handoff`: its workers
-  on that account move, and a fresh session continues on the first other account that can take
-  the work, reading the note first. When none can, it says to write a checkpoint and keep
-  working: the limit stops the session and Claude Code resumes it at the reset. A skill
-  fairshare installs in the hub teaches the agent this. Workers hear nothing about usage.
+  on that account move, and a fresh session continues on the first account that can take the
+  work, reading the note first. When none can, fairshare stops the session and its workers there,
+  waits for the first reset (keep the terminal open) and continues them then. A skill fairshare
+  installs in the hub teaches the agent this. Workers hear nothing about usage.
 - When an account hits its limit mid-session, fairshare checks it really is out, then leaves
   the session for Claude Code to resume by itself at the reset, with its whole context. A line
   and the status bar say which limit, when it resets, and the best account that can take work;

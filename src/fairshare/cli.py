@@ -4430,9 +4430,10 @@ def main(argv: list[str] | None = None) -> int:
     _carry_flags(kp)
     kp.set_defaults(f=cmd_pickup)
     hq = sub.add_parser("handoff", help="inside a session: a checkpoint, then a fresh session on "
-                        "the first other account that can take the work, which reads it first; "
-                        "this session's workers on its account move there too (with no NOTE, the "
-                        "launcher has the session write it)")
+                        "the first account that can take the work, its own included, which "
+                        "reads it first; this session's workers move there too; with no such "
+                        "account it waits for one (with no NOTE, the launcher has the session "
+                        "write it)")
     hq.add_argument("note", nargs="?", metavar="NOTE", help="what was done, what is next, open "
                     "decisions, files touched")
     _carry_flags(hq)

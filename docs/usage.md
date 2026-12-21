@@ -244,8 +244,9 @@ used up (`Fable 96% (Thu 03:00)`).
 ## When an account runs out
 
 Several sessions on one account share its limit, and the last few percent can go in minutes.
-Before the limit, a main session hears of the [handoff stage](#the-two-stages); when no account
-can take its work, it works on into the limit, and this is what follows. When Claude Code stops a turn because
+Before the limit, a main session hears of the [handoff stage](#the-two-stages) and hands off. A
+session that reaches the limit all the same (it worked on, a [full reset](#full-reset) is planned
+there, or `fairshare` did not start it) meets what follows. When Claude Code stops a turn because
 the account hit its limit (its `StopFailure` hook, which fairshare wires in the hub's settings),
 the session is marked as stopped, and:
 
