@@ -46,6 +46,8 @@ class Account:
     browser: str | None = None     # how its sign-in link opens (`browser.parse`); None: default
     source: Path | None = None     # the user's own folder join copied from (`from`); None: none,
                                    # or joined before join recorded it
+    refill: float = 0.0            # percent of the week a planned full reset adds (decision 42):
+                                   # set by the CLI from the plans, never read from the config
 
 
 @dataclass(frozen=True)

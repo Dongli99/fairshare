@@ -1047,8 +1047,8 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     "When fairshare warns you" describes both moves.
 
 29. **A planned full reset counts as room** (`fairshare full-reset`; removed by decision 36,
-    with `extra`, the `+reset` marks and the warning branch; `full-reset.json` is left on disk,
-    unread). claude.ai may grant an
+    with `extra`, the `+reset` marks and the warning branch; restored by decision 42, which
+    reads the same `full-reset.json`). claude.ai may grant an
     account a full reset (about one a month, with a use-by date); using it refills the short
     and the weekly window now and keeps the weekly reset time. Claude Code learns of held
     resets from an internal claude.ai service, not from `/usage` nor the status line input;
@@ -1423,6 +1423,28 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     inside the session, before the launcher stops it). Not yet checked live: the whole wait under a
     real limit; a worker stopped by `stop` never resumed by the tool at the reset (read from
     decision 39's observation that a stopped session leaves the list, not run).
+
+42. **The full reset is back, counted in the stages too** (2026-12-21; restores decision 29,
+    amends decision 36). The owner missed the plan: simple, and the only way to say that one
+    account's week will be refilled. Decision 36 removed it with the warning it fed, not for a
+    fault of its own. Restored as it was: the command (`full-reset ID`, the list, `--cancel`),
+    the plans in `full-reset.json` (the same file and keys, so a plan written by 0.4 reads), and
+    the detection in `store.record` (a running window that fell, or whose reset moved by more
+    than `SAME_WINDOW_S`, marks an active plan used). What changed is where the refill counts.
+    In 0.4 it was `rank`'s `extra` only; since decision 36 the stages and the target judge room
+    with `policy.room` and `can_take`, and a refill seen by the ranking alone would send sessions
+    to an account the target rule refuses. So the refill is now a field of the account,
+    `Account.refill` (percent of the week; never read from the config: `cli._load` sets
+    `FULL_RESET_PCT` on each account with an active plan), which `evaluate` (score and reason, as
+    before) and `room` (the week's room) both read, so the ranking, `handoff_due` and `can_take`
+    agree. A spent week stays spent in `evaluate` until the refill shows. What the agents hear is
+    unchanged: only the handoff stage, which a planned week no longer brings on by itself. The
+    warning that said "use it now" is gone, so `policy.reset_due` (the week by itself spent, or at
+    `HANDOFF_ROOM` or less) drives the bar's `use reset` and a line under the account in
+    `status`, with the provider's `full_reset` text (Claude Code: `/limit-reset` in a session on
+    that account, or claude.ai's usage page). `status --json` carries that line in the account's
+    `notes`; its schema is unchanged. Not checked live: whether Claude Code resumes a session its
+    weekly limit stopped once a full reset refills it, rather than at the weekly reset.
 
 ## Known limits
 

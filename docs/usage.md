@@ -130,6 +130,20 @@ out too).
 launches go to it while it can take work, and to the best account when it cannot. It ends on its
 own; `fairshare prefer --off` ends it now, `fairshare prefer` shows it.
 
+**A full reset.** claude.ai may grant an account a full reset (about one a month, with a use-by
+date): using it refills the 5-hour and the weekly limit now and keeps the weekly reset day.
+fairshare cannot see held resets, so you say which account will use one this week:
+`fairshare full-reset ID`. Until the reset is seen used (its usage falls, or a reset time moves)
+or the week resets, that account's week counts 100% more room everywhere fairshare weighs room:
+the ranking, its handoff stage and whether it can take a moved session. So it is used first and
+worked on to its limit. A spent week still takes no new session until the refill shows.
+`fairshare full-reset` shows the plans, `fairshare full-reset ID --cancel` drops one (`--cancel`
+alone drops them all); planning again replaces it. An account whose current week fairshare has
+not seen yet cannot be planned (`fairshare status` asks for its usage). `status` says the plan
+under the account's row, and the status bar marks the week `7d 20% +reset`; once the week by
+itself is spent or nearly (`7d 99% (Sun 10:00) use reset`), both say to use it now: `/limit-reset`
+in a session on that account, or claude.ai's usage page.
+
 ## Starting a session
 
 `fairshare` starts a session on the best account. `fairshare run -p "hi"` (or any other
@@ -800,7 +814,7 @@ from the model.
 |---|---|
 | 0 | done; for `run`, the session's own exit code is passed through (for `run -a ID <subcommand>`, Claude Code's) |
 | 1 | an error: a config error, no hub at the configured path, no accounts yet, Claude Code not installed, an account that cannot be used, a failed `doctor` check; a `pickup` refused because the session may still run (or you said no to stopping it, or the stop failed), or nothing picked from the list; a `pickup` or `handoff` with no target |
-| 2 | a usage error: an unknown command, account or session id, bare `pickup` with no terminal to ask (the list goes to stderr) or no session to list, `setup` or `join` without a terminal, one of Claude Code's own subcommands without `-a` |
+| 2 | a usage error: an unknown command, account or session id, bare `pickup` with no terminal to ask (the list goes to stderr) or no session to list, `setup` or `join` without a terminal, `full-reset` on an account whose current week is not known, one of Claude Code's own subcommands without `-a` |
 | 75 | no account can take work and there is no terminal to ask (or you chose not to wait) |
 | 126, 127 | Claude Code could not be started (126) or was not found (127) |
 | 128 + N | the session died of signal N |

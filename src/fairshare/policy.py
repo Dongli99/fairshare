@@ -34,6 +34,8 @@ def _dur(hours: float, digits: int = 0) -> str:
 
 
 def evaluate(acct: Account, snap: Snapshot | None, now: float, t: Tuning) -> Verdict:
+    """`acct.refill`: percent of the long window the user will refill before it resets (a planned
+    full reset), counted as room left; a spent window stays spent until the refill shows."""
     p = acct.plan
     wins = snap.windows if snap else {}
     short, long_ = wins.get(p.short_name), wins.get(p.long_name)
@@ -47,7 +49,7 @@ def evaluate(acct: Account, snap: Snapshot | None, now: float, t: Tuning) -> Ver
     short_in = (short.resets_at - now) / HOUR if short else None
     long_used = long_.used_pct if long_ else 0.0
     long_in = (long_.resets_at - now) / HOUR if long_ else p.long_hours  # unknown = a fresh window
-    score = p.capacity * (100.0 - long_used) / max(long_in, t.min_hours)
+    score = p.capacity * (100.0 - long_used + acct.refill) / max(long_in, t.min_hours)
 
     # A spent window is a fact, not a preference: nothing usable until it resets. The line is
     # the week's for both: a short window that full takes no work, however soon it resets.
@@ -65,6 +67,9 @@ def evaluate(acct: Account, snap: Snapshot | None, now: float, t: Tuning) -> Ver
         why = f"{p.short_name} {short_used:.0f}% used, resets in {_dur(short_in, 1)}"
     else:
         why = f"{p.long_name} {long_used:.0f}% used, resets in {_dur(long_in)}"
+    if acct.refill:   # the refill is not there yet: say what is, for a job bigger than that
+        why += (f", +{acct.refill:.0f}% planned ({max(0.0, 100.0 - long_used):.0f}% left until it "
+                "is used)")
     # A hot short window stops counting once its reset is within the grace period; a spent one
     # counts until it resets.
     usable_in = max(short_in - t.grace_hours if hot else 0.0, short_in if spent else 0.0,
@@ -139,13 +144,15 @@ def versus(first: Verdict, others: list[Verdict]) -> str:
 def room(acct: Account, snap: Snapshot | None, now: float) -> tuple[float, float | None]:
     """The account's room as of `now`, in percent of a Pro short window: the smaller of its
     windows' (a window past its reset, or absent, counts as unused), and when the window that
-    binds resets (None: no window in use binds)."""
+    binds resets (None: no window in use binds). A planned full reset (`acct.refill`) counts as
+    room in the week, so the ranking, the stages and the target agree (decision 42)."""
     p, wins = acct.plan, snap.windows if snap else {}
     out: tuple[float, float | None] = (100.0 * p.capacity if p.short_name else math.inf, None)
-    for name, scale in ((p.short_name, 1.0), (p.long_name, 100.0 / (p.per_short or math.inf))):
+    for name, scale, more in ((p.short_name, 1.0, 0.0),
+                              (p.long_name, 100.0 / (p.per_short or math.inf), acct.refill)):
         w = wins.get(name) if name else None
         if w and w.resets_at > now and scale:
-            left = (100.0 - w.used_pct) * p.capacity * scale
+            left = (100.0 - w.used_pct + more) * p.capacity * scale
             if left < out[0]:
                 out = (left, w.resets_at)
     return out if out[0] != math.inf else (100.0, None)
@@ -169,3 +176,16 @@ def can_take(acct: Account, snap: Snapshot | None, now: float) -> bool:
     minutes = (at - now) / 60.0
     need = min(TARGET_ROOM, HANDOFF_ROOM * (minutes - 15.0) / 15.0)
     return left > 0 and left >= need and room(acct, snap, at)[0] >= TARGET_ROOM
+
+
+def reset_due(acct: Account, snap: Snapshot | None, now: float, t: Tuning = Tuning()) -> bool:
+    """Whether a planned full reset (`acct.refill`) is the next thing to use: the week by itself,
+    without the refill, is spent (`long_exhausted_pct`) or has HANDOFF_ROOM or less left. The
+    refill is worth most on a spent week, so the account works on to the limit and the user then
+    uses the reset (decision 42)."""
+    p = acct.plan
+    w = snap.windows.get(p.long_name) if acct.refill and p and p.long_name and snap else None
+    if w is None or w.resets_at <= now:
+        return False
+    return w.used_pct >= t.long_exhausted_pct or bool(p.per_short) and (
+        100.0 - w.used_pct) * p.capacity * 100.0 / p.per_short <= HANDOFF_ROOM

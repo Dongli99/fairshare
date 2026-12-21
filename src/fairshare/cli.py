@@ -1,5 +1,6 @@
-"""fairshare CLI: status | capture | run (the default) | prefer | pickup | handoff | transcript |
-trust | worker | checkpoint | watch | setup | join | leave | aliases | uninstall | doctor."""
+"""fairshare CLI: status | capture | run (the default) | prefer | full-reset | pickup | handoff |
+transcript | trust | worker | checkpoint | watch | setup | join | leave | aliases | uninstall |
+doctor."""
 from __future__ import annotations
 
 import argparse
@@ -37,8 +38,8 @@ from .model import (ACCOUNT_ID, DEFAULT_HUB, EFFORT_NONE, KIND_BACKGROUND, KIND_
                     Snapshot, Tuning, Window, Worker,
                     load_accounts, load_plan, window_model, with_account, with_hub,
                     without_account)
-from .policy import (HANDOFF_ROOM, HOUR, Verdict, can_take, handoff_due, prefer, rank, room,
-                     spread, versus)
+from .policy import (HANDOFF_ROOM, HOUR, Verdict, can_take, handoff_due, prefer, rank,
+                     reset_due, room, spread, versus)
 
 
 def _load():
@@ -46,9 +47,15 @@ def _load():
     if not path.exists():
         raise SystemExit(f"fairshare: no config at {path} (run `fairshare setup`)")
     try:
-        return load_accounts(path)
+        accounts, tuning, hub = load_accounts(path)
     except ConfigError as e:
         raise SystemExit(f"fairshare: {path}: {e}")
+    plans = store.active_full_resets(_now())
+    return [replace(a, refill=FULL_RESET_PCT) if a.id in plans else a for a in accounts], \
+        tuning, hub
+
+
+FULL_RESET_PCT = 100.0   # of the week, refilled by a planned full reset (decisions 29 and 42)
 
 
 def _now() -> float:
@@ -410,16 +417,31 @@ def _status_rows(s: Survey, recs: list[SessionRecord]) -> list[_Row]:
         return _Row(a, state, notes=notes, sessions=sessions, more=more, **kw)
 
     rows = [row(v.account, "ranked",
-                [*s.notes.get(v.account.id, []),
+                [*s.notes.get(v.account.id, []), *_plan_note(v.account, s),
                  *([probes[v.account.id]] if v.account.id in probes else []),
                  *_spent_models(v.account.id, s.snaps.get(v.account.id), s.tuning, s.now),
                  *([expiring[v.account.id]] if v.account.id in expiring else [])],
                 verdict=v, rank=i)
             for i, v in enumerate(s.verdicts, 1)]
-    rows += [row(a, "left_out", s.notes.get(a.id, []), why=why) for a, why in s.out]
-    rows += [row(a, "same_login", [expiring[a.id]] if a.id in expiring else [], why=rep)
+    rows += [row(a, "left_out", [*s.notes.get(a.id, []), *_plan_note(a, s)], why=why)
+             for a, why in s.out]
+    rows += [row(a, "same_login", [*_plan_note(a, s), *([expiring[a.id]] if a.id in expiring
+                                                        else [])], why=rep)
              for a, rep in s.twins]
     return rows
+
+
+def _plan_note(acct: Account, s: Survey) -> list[str]:
+    """status's line for an account's active full reset, if it has one: what it adds and until
+    when, and once it is due (`policy.reset_due`) how to use it."""
+    if not acct.refill or (week := store.active_full_resets(s.now).get(acct.id)) is None:
+        return []
+    prov = providers.REGISTRY.get(acct.provider)
+    if reset_due(acct, s.snaps.get(acct.id), s.now, s.tuning) and prov and prov.full_reset:
+        return [f"full reset planned and due: the week is spent or nearly; use it now "
+                f"({prov.full_reset}); `fairshare full-reset {acct.id} --cancel` drops it"]
+    return [f"full reset planned: +{acct.refill:.0f}% until it is used or the week resets "
+            f"({_clock(week, s.now)}); `fairshare full-reset {acct.id} --cancel` drops it"]
 
 
 def _status_json(s: Survey, rows: list[_Row]) -> dict:
@@ -520,7 +542,8 @@ def _status_line(acct: Account, snap: Snapshot | None, now: float, live: bool,
     session's first redraws carry no usage yet, so the saved snapshot stands in, marked with
     when it was taken; so are numbers older than `refresh_minutes` (an idle session redraws
     them unchanged). An account in its handoff stage (decision 36) says `handoff`, after its
-    windows."""
+    windows. A week with a planned full reset still to use says so: `+reset`, or `use reset`
+    once it is due (`policy.reset_due`, decision 42)."""
     p = acct.plan
     hours = {p.short_name: p.short_hours, p.long_name: p.long_hours} if p else {}
     known = {k: w for k, w in (snap.windows if snap else {}).items() if w.resets_at > now}
@@ -534,9 +557,13 @@ def _status_line(acct: Account, snap: Snapshot | None, now: float, live: bool,
             parts.append(f"{label} -")
             continue
         text = f"{label} {w.used_pct:.0f}%"
+        mark = (" use reset" if reset_due(acct, snap, now, t) else " +reset") \
+            if p and acct.refill and k == p.long_name else ""
         if w.used_pct >= t.short_hot_pct:
             colour = SPENT if w.used_pct >= t.long_exhausted_pct else TIGHT
-            text = f"{colour}{text} ({_clock(w.resets_at, now)}){PLAIN}"
+            text = f"{colour}{text} ({_clock(w.resets_at, now)}){mark}{PLAIN}"
+        else:
+            text += mark
         parts.append(text)
     if p and handoff_due(acct, snap, now):
         parts.append(f"{TIGHT}handoff{PLAIN}")
@@ -3209,6 +3236,42 @@ def _midnight(now: float) -> float:
     return time.mktime((t.tm_year, t.tm_mon, t.tm_mday + 1, 0, 0, 0, 0, 0, -1))
 
 
+def cmd_full_reset(a) -> int:
+    """Plan a full reset the provider granted on an account for this week (decisions 29 and 42):
+    fairshare cannot see held resets, so the user says. The account's week counts that much more
+    room (ranking, stages, targets) until the reset is seen used or the week resets."""
+    now = _now()
+    if a.id is None:
+        if a.cancel:
+            store.drop_full_reset()
+        plans = store.active_full_resets(now)
+        for i, week in sorted(plans.items()):
+            print(f"full reset planned on {i} until {_clock(week, now)}")
+        if not plans:
+            print("no full reset planned")
+        return 0
+    accounts = _load()[0]
+    acct = next((x for x in accounts if x.id == a.id), None)
+    if acct is None:
+        _say(f"no account '{a.id}' (configured: {', '.join(x.id for x in accounts)})")
+        return 2
+    if a.cancel:
+        store.drop_full_reset(a.id)
+        print(f"no full reset planned on {a.id}")
+        return 0
+    snap, p = store.load(a.id), acct.plan
+    week = p and snap and snap.windows.get(p.long_name)
+    if not week or week.resets_at <= now:
+        _say(f"no current weekly window known for {a.id}, so nothing to plan against "
+             "(`fairshare status` asks for its usage)")
+        return 2
+    store.plan_full_reset(a.id, week.resets_at)
+    print(f"full reset planned on {a.id}: +{FULL_RESET_PCT:.0f}% until it is used or the week "
+          f"resets ({_clock(week.resets_at, now)}); `fairshare full-reset {a.id} --cancel` "
+          "drops it")
+    return 0
+
+
 def cmd_prefer(a) -> int:
     """Prefer one account for a while: launches, and later handoffs and briefings, go to it while
     it can take work. It ends on its own (default: the end of today), so it never pins."""
@@ -4304,6 +4367,12 @@ def main(argv: list[str] | None = None) -> int:
     pp.add_argument("--for", dest="duration", metavar="LENGTH", help="e.g. 30m, 3h, 2d")
     pp.add_argument("--off", action="store_true", help="end the preference now")
     pp.set_defaults(f=cmd_prefer)
+    fp = sub.add_parser("full-reset", help="say you will use a full reset the provider granted "
+                        "on an account this week, so it counts as room until it is used; with no "
+                        "id, show the plans")
+    fp.add_argument("id", nargs="?")
+    fp.add_argument("--cancel", action="store_true", help="drop the plan (every plan, with no id)")
+    fp.set_defaults(f=cmd_full_reset)
     sub.add_parser("setup", help="choose the hub and join your own folders"
                    ).set_defaults(f=cmd_setup)
     jp = sub.add_parser("join", help="add an account: sign in to it in its own hub folder")
