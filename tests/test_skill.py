@@ -23,9 +23,9 @@ class Shipped(Base):
                       "--request", "fairshare trust", "fairshare pickup <its session", "--remove",
                       "stop <its session id>", "only your own", "subagent", "handoff stage",
                       "fairshare handoff", "fairshare status", "fairshare switch",
-                      "fairshare full-reset"):
+                      "fairshare full-reset", "-a <its id>"):
             self.assertIn(words, text)
-        self.assertLessEqual(len(lines), 42)
+        self.assertLessEqual(len(lines), 44)
         for gone in ("fork", "$", "dollar", "score", "warn"):
             self.assertNotIn(gone, text.lower())
 

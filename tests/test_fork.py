@@ -469,6 +469,17 @@ class HandoffMovesWorkers(Running):
         self.assertEqual(store.take_request(launcher.pid).account, "a")
         self.assertTrue(out.endswith("start a fresh one on a that reads the note first\n"), out)
 
+    def test_a_names_its_own_account_past_the_ranking_and_moves_no_worker(self):
+        """`-a` with the session's own account: the way to stay, also near its limit."""
+        self.snap("a", five=(10, 3), seven=(99, 50))             # b and c could take it
+        launcher = self.started()
+        code, out, err = self.inside("handoff", "Done A.", "-a", "a", launcher=launcher)
+        self.assertEqual(code, 0, err)
+        self.assertEqual((self.stops(), self.bg_args("a"), self.bg_args("b")), ([], [], []))
+        self.assertEqual(launcher.wait(timeout=WAIT), -signal.SIGUSR1)
+        self.assertEqual(store.take_request(launcher.pid).account, "a")
+        self.assertTrue(out.endswith("start a fresh one on a that reads the note first\n"), out)
+
     def test_a_better_account_still_goes_before_its_own(self):
         self.snap("a", five=(65, 0.5), seven=(30, 90))
         code, _, err = self.inside("handoff", "Done A.", launcher=(launcher := self.started()))

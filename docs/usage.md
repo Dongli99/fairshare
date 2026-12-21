@@ -308,8 +308,9 @@ and the target rule; the folder trust check still applies):
 `pickup` and `handoff` go to the target: the first account of the start ranking, other than the
 session's own, that can take the work (see [The two stages](#the-two-stages)). A handoff starts a
 fresh session, so for it the session's own account counts too: with room there and none
-elsewhere, it hands off on the same account. With none, pickup changes nothing (`no account
-can take the work now; ... nothing done`). Handoff, in a session started by `fairshare`, waits
+elsewhere, it hands off on the same account. To stay on it whatever the ranking says, name it:
+`fairshare handoff "<note>" -a <its id>`; its workers there then stay where they are. With no target, pickup changes nothing (`no
+account can take the work now; ... nothing done`). Handoff, in a session started by `fairshare`, waits
 (next paragraph); in any other session it changes nothing and says what to do instead, in the
 words of the handoff stage line (write your checkpoint now, then keep working; when the limit
 stops this session, Claude Code resumes it at 15:40). Either way one line says why for each
