@@ -271,7 +271,8 @@ the session is marked as stopped, and:
   is never chosen for a launch, pickup, switch or handoff until it resets. Independently of the
   ranking, the launcher remembers which account's limit stopped a session and when it resets,
   and never resumes the session there before then (`fairshare: work's limit stopped this session
-  and lifts at 15:40; not resuming it there before then. To resume it later: …`). If the same
+  and lifts at 15:40; not resuming it there before then. To resume it later: …`), unless a
+  [full reset](#full-reset) lifted the limit early. If the same
   limit stops a session again after a move, the launcher stops instead of trying again, with
   `fairshare: work stopped this session again before its limit lifted (5h resets 15:40); not
   trying again. To resume it later: fairshare run -a work -- --resume <id>`.
