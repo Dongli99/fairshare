@@ -1453,7 +1453,11 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
       a plan is used or dropped, also one made during the wait. With no plan it asks nothing. The
       handoff's waiting line names the accounts whose reset is due;
     - the hold on a session its limit stopped (`_held`, decision 25) ends when the account's
-      numbers show no window with that reset still nearly full, planned or not;
+      numbers show no window with that reset still full, planned or not. Full is the mark the
+      hold was written with (`_full`, shared with `_limit`): a week at `long_exhausted_pct`, a
+      short window at `short_hot_pct`. The refill keeps the week's reset day and each handoff
+      carries the hold on, so with the short window's mark for both, a refilled week back at 85%
+      refused a handoff onto an account that could work (2026-12-23);
     - the note turn of a handoff that waits runs on what is left now, without the refill.
 
     `_survey` reads the plans again after its probes, so the one that sees a reset used does not

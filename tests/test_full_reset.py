@@ -334,6 +334,21 @@ class Waits(Refills, test_fork.Running):
         self.assertNotIn("not resuming it there", err)
         self.launched.assert_called_once()
 
+    def test_a_refilled_week_holds_it_again_only_once_spent(self):
+        cli._hold(SID, "a", WEEK, NOW)                   # the refill keeps the week's reset day
+        for five, week, held in ((10, 85, None), (90, 97, None), (10, 98, WEEK)):
+            with self.subTest(five=five, week=week):
+                self.snap("a", five=(five, 3), seven=(week, 50))
+                self.assertEqual(cli._held(store.session(SID), "a", NOW), held)
+
+    def test_the_short_window_that_stopped_it_holds_it_at_its_own_mark(self):
+        until = NOW + 3 * H
+        cli._hold(SID, "a", until, NOW)
+        for five, held in ((84, None), (85, until)):
+            with self.subTest(five=five):
+                self.snap("a", five=(five, 3), seven=(20, 50))
+                self.assertEqual(cli._held(store.session(SID), "a", NOW), held)
+
 
 class Bar(unittest.TestCase):
     def setUp(self):

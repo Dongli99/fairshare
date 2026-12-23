@@ -634,18 +634,24 @@ def _pickup_mark(rec: SessionRecord, acct: Account, snap: Snapshot | None,
                else "no account can take work now") + PLAIN)
 
 
+def _full(acct: Account, snap: Snapshot | None, t: Tuning, now: float
+          ) -> list[tuple[str, float]]:
+    """The account's plan windows at their limit (a week at `long_exhausted_pct`, a short window
+    at `short_hot_pct`) and still running, each as (its span for people, `5h`, or its name; its
+    reset)."""
+    p = acct.plan
+    return [(_span(hours) if hours else name, w.resets_at)
+            for name, hours, full in ((p.long_name, p.long_hours, t.long_exhausted_pct),
+                                      (p.short_name, p.short_hours, t.short_hot_pct))
+            if name and snap and (w := snap.windows.get(name)) and w.used_pct >= full
+            and w.resets_at > now] if p else []
+
+
 def _limit(acct: Account, snap: Snapshot | None, t: Tuning, now: float
            ) -> tuple[str, float] | None:
-    """Which limit holds the account and when it lifts: of its plan windows at their limit (a
-    week at `long_exhausted_pct`, a short window at `short_hot_pct`) still running, the one that
-    resets last, as (its span for people, `5h`, or its name; its reset); None when no window
-    says."""
-    p = acct.plan
-    return max(((_span(hours) if hours else name, w.resets_at)
-                for name, hours, full in ((p.long_name, p.long_hours, t.long_exhausted_pct),
-                                          (p.short_name, p.short_hours, t.short_hot_pct))
-                if name and snap and (w := snap.windows.get(name)) and w.used_pct >= full
-                and w.resets_at > now), key=lambda x: x[1], default=None) if p else None
+    """Which limit holds the account and when it lifts: of its full windows (`_full`), the one
+    that resets last; None when no window says."""
+    return max(_full(acct, snap, t, now), key=lambda x: x[1], default=None)
 
 
 def _stranded(acct: Account, seen, snap: Snapshot | None, accounts: list[Account], t: Tuning,
@@ -1239,14 +1245,16 @@ def _survey_limit(s: Survey, acct_id: str) -> tuple[str, float] | None:
 def _held(rec: SessionRecord | None, acct_id: str, now: float) -> float | None:
     """When the limit that stopped `rec` on the account lifts, while it has not yet: no resume
     there before then. None otherwise, and when a full reset lifted it early: the account's
-    numbers show no window that resets then and is still nearly full."""
+    numbers show no window that resets then and is full, by the marks the limit was written
+    with (`_full`)."""
     until = rec.limits.get(acct_id) if rec else None
     if until is None or until <= now:
         return None
-    snap = store.load(acct_id)
-    return until if snap is None or any(
-        abs(w.resets_at - until) <= store.SAME_WINDOW_S and w.used_pct >= Tuning.short_hot_pct
-        for k, w in snap.windows.items() if window_model(k) is None) else None
+    accounts, tuning, _ = _load()
+    acct, snap = next((a for a in accounts if a.id == acct_id), None), store.load(acct_id)
+    return until if acct is None or snap is None or any(
+        abs(at - until) <= store.SAME_WINDOW_S for _, at in _full(acct, snap, tuning, now)
+    ) else None
 
 
 def _hold(session_id: str, acct_id: str, until: float, now: float) -> None:
