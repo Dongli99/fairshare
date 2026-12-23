@@ -1420,9 +1420,10 @@ doctor --fix ──► hub.present / accounts.toml `hub` ──► hub.check ─
     handoff of such a session (resumed by hand) still works. The hook's no-target line says to hand
     off under the launcher (`_keep_working(..., launched=True)`); outside it, and for `handoff`
     outside it, nothing changed. A handoff with a target keeps its order (its workers move from
-    inside the session, before the launcher stops it). Not yet checked live: the whole wait under a
-    real limit; a worker stopped by `stop` never resumed by the tool at the reset (read from
-    decision 39's observation that a stopped session leaves the list, not run).
+    inside the session, before the launcher stops it). Checked live 2026-12-22, from a short window
+    at 90%: the worker was stopped, the wait ran an hour to the reset, and the worker (in place)
+    and the fresh main session went on about 80 s after it; the tool did not resume the stopped
+    worker itself. Not yet checked live: a wait begun at 100%, or ended by another account.
 
 42. **The full reset is back, counted in the stages too** (2026-12-21; restores decision 29,
     amends decision 36). The owner missed the plan: simple, and the only way to say that one
